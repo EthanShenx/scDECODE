@@ -1,0 +1,182 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from scdecode import cli, estimate, viz
+
+
+def _save_bundle(path):
+    return viz.write_plot_bundle(
+        path,
+        {
+            "sources": [
+                {"comparison": "Psoriasis", "cell_type": "Keratinocyte", "state": "Basal",
+                 "source": "mean", "estimate": .5, "lower": .2, "upper": .8, "status": "supported"},
+                {"comparison": "Psoriasis", "cell_type": "Stromal", "state": "Resting",
+                 "source": "state", "estimate": -.2, "lower": None, "upper": None, "status": "descriptive"},
+                {"comparison": "Second study", "cell_type": "Keratinocyte", "state": "Basal",
+                 "source": "mean", "estimate": .1, "status": "descriptive"},
+            ],
+        },
+        metadata={"comparisons": {"Psoriasis": {"limitations": ["A pilot comparison."]}}},
+    )
+
+
+def _fake_r(monkeypatch):
+    requests = []
+
+    def run(command, **kwargs):
+        request = json.loads(Path(command[-2]).read_text(encoding="utf-8"))
+        requests.append(request)
+        for job in request["jobs"]:
+            for dest in job["outputs"].values():
+                path = Path(dest)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"renderer fixture")
+        Path(command[-1]).write_text(json.dumps({
+            "failed": {}, "warnings": {}, "palettes": {"source": {"mean": "#7570B3"}},
+            "r": {"version": "test renderer", "packages": {}},
+        }), encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(viz.shutil, "which", lambda _: "/test/Rscript")
+    monkeypatch.setattr(viz.subprocess, "run", run)
+    return requests
+
+
+def test_plot_list_has_23_types_in_six_categories_without_r(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["scdecode", "plot", "--list"])
+    monkeypatch.setattr(viz.shutil, "which", lambda _: pytest.fail("listing queried R"))
+    cli.main()
+    rows = [line.split() for line in capsys.readouterr().out.strip().splitlines()]
+    assert len(rows) == len({name for _, name in rows}) == 23
+    assert {category for category, _ in rows} == set(viz.CATEGORIES)
+
+
+def test_missing_rscript_identifies_optional_runtime(tmp_path):
+    bundle = _save_bundle(tmp_path / "plot-data.json")
+    absent = tmp_path / "missing" / "Rscript"
+    with pytest.raises(viz.VisualizationError, match="Rscript unavailable.*--rscript"):
+        viz.plot(bundle, plot_type="source-forest", output=tmp_path / "plots", rscript=absent)
+
+
+def test_bad_bundle_version_is_rejected_without_r(tmp_path):
+    bundle = tmp_path / "plot-data.json"
+    bundle.write_text(json.dumps({"schema_version": "99.0", "tables": {}}), encoding="utf-8")
+    with pytest.raises(viz.VisualizationError, match="unsupported plotting schema"):
+        viz.load_plot_data(bundle)
+    with pytest.raises(viz.VisualizationError, match="non-scalar"):
+        viz.write_plot_bundle(bundle, {"scores": [{"comparison": "A", "estimate": [1, 2]}]})
+
+
+def test_plot_filters_keep_frozen_palette_and_serializes_exact_rows(tmp_path, monkeypatch):
+    source = _save_bundle(tmp_path / "plot-data.json")
+    saved = source.read_bytes()
+    requests = _fake_r(monkeypatch)
+    result = viz.plot(
+        source, plot_type="source-forest", output=tmp_path / "plots", formats=("png", "pdf"),
+        cell_type="keratinocyte", state="BASAL", source="MEAN", comparison="psoriasis",
+        title="Main effects", width=6, height=4, dpi=600, base_size=12,
+    )
+    assert not result.skipped
+    figure_paths = result.rendered["source-forest"]
+    assert {path.suffix for path in figure_paths} == {".png", ".pdf"}
+    assert all(path.is_file() for path in figure_paths)
+    assert requests[0]["levels"]["source"] == ["mean", "state"]
+    assert source.read_bytes() == saved
+    plot_dir = figure_paths[0].parent
+    sidecar = json.loads((plot_dir / "source-forest.data.json").read_text(encoding="utf-8"))
+    assert sidecar["tables"]["sources"] == [
+        {"comparison": "Psoriasis", "cell_type": "Keratinocyte", "state": "Basal",
+         "source": "mean", "estimate": .5, "lower": .2, "upper": .8, "status": "supported"},
+    ]
+    settings = json.loads((plot_dir / "source-forest.plot.json").read_text(encoding="utf-8"))
+    assert settings["plot_type"] == "source-forest"
+    assert settings["settings"]["title"] == "Main effects"
+    assert settings["settings"]["dpi"] == 600
+    assert settings["settings"]["base_size"] == 12
+    assert settings["filters"]["state"] == ["BASAL"]
+    assert settings["plot_data"] == "source-forest.data.json"
+    manifest = json.loads(result.manifest.read_text(encoding="utf-8"))
+    assert manifest["rendered"]["source-forest"] == [str(path) for path in figure_paths]
+
+
+def test_saved_fit_compatibility_never_refits_and_lists_missing_plots(tmp_path, monkeypatch):
+    record = tmp_path / "fit.json"
+    record.write_text(json.dumps({
+        "species_order": ["human", "mouse"],
+        "schema": {"types": ["epithelium"], "states": [["basal"]], "genes": [], "supported": [False]},
+        "references": {"0.5": {"energy": 0.375, "signed_source_energy": {"composition": 0.375}}},
+        "inference": {"status": "insufficient_donors"},
+    }), encoding="utf-8")
+    requests = _fake_r(monkeypatch)
+
+    def never_called(*args, **kwargs):
+        pytest.fail("rendering saved analysis invoked an estimator")
+
+    monkeypatch.setattr(estimate, "fit", never_called)
+    monkeypatch.setattr(estimate, "bootstrap", never_called)
+    monkeypatch.setattr(cli, "fit", never_called)
+    result = viz.plot(record, category="overall", output=tmp_path / "plots")
+    assert list(result.rendered) == ["overall-discordance"]
+    assert set(result.skipped) == {"disease-response-concordance", "baseline-calibration"}
+    assert requests[0]["jobs"][0]["data"]["scores"][0]["estimate"] == 0.375
+
+
+def test_reconstruction_excludes_training_rows(tmp_path, monkeypatch):
+    base = {"comparison": "Simulation", "source": "mean", "observed": 1,
+            "reconstructed": 1.1, "baseline": 0.6, "panel": "P"}
+    bundle = viz.write_plot_bundle(tmp_path / "plot-data.json", {
+        "reconstruction": [
+            {**base, "coordinate": "held-out", "independent": True},
+            {**base, "coordinate": "training", "independent": False},
+        ],
+    })
+    requests = _fake_r(monkeypatch)
+    viz.plot(bundle, plot_type="observed-reconstructed", output=tmp_path / "plots")
+    assert [row["coordinate"] for row in requests[0]["jobs"][0]["data"]["reconstruction"]] == ["held-out"]
+
+
+def test_optional_system_r_exports_a_saved_plot(tmp_path):
+    rscript = Path(viz.SYSTEM_R)
+    if not rscript.is_file():
+        pytest.skip("system Rscript is unavailable")
+    packages = subprocess.run(
+        [str(rscript), "--vanilla", "-e", 'quit(status=as.integer(!all(vapply(c("ggplot2","jsonlite","RColorBrewer","svglite"), requireNamespace, logical(1), quietly=TRUE))))'],
+        capture_output=True, timeout=15, check=False,
+    )
+    if packages.returncode:
+        pytest.skip("optional R plotting packages are unavailable")
+    result = viz.plot(
+        _save_bundle(tmp_path / "plot-data.json"), plot_type="source-forest",
+        output=tmp_path / "plots", formats=("pdf", "svg", "png"), dpi=100,
+    )
+    pdf, svg, png = result.rendered["source-forest"]
+    assert pdf.read_bytes().startswith(b"%PDF-")
+    assert b"<svg" in svg.read_bytes()[:1000]
+    assert png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_showcase_palette_and_separator_in_system_r():
+    rscript = Path(viz.SYSTEM_R)
+    if not rscript.is_file():
+        pytest.skip("system Rscript is unavailable")
+    theme = Path(viz.__file__).with_name("visualization") / "theme.R"
+    command = """
+        source(commandArgs(trailingOnly=TRUE)[1])
+        for(n in 1:5) cat(paste(sc_palette(seq_len(n), "group"), collapse="/"), "\\n", sep="")
+        cat(sc_clean_text(paste("A", intToUtf8(183), "B")))
+    """
+    rendered = subprocess.run([str(rscript), "--vanilla", "-e", command, str(theme)],
+                              capture_output=True, text=True, timeout=15, check=True)
+    assert rendered.stdout.splitlines() == [
+        "#39A2CE",
+        "#39A2CE/#39A2CE",
+        "#9EC9E2/#E893B5/#39A2CE",
+        "#9EC9E2/#E893B5/#39A2CE/#D8197E",
+        "#9EC9E2/#E893B5/#39A2CE/#D8197E/#000000",
+        "A, B",
+    ]

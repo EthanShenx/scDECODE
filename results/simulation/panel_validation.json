@@ -1,0 +1,1661 @@
+{
+  "genes": [
+    "direct",
+    "correlated_proxy",
+    "reporter_1",
+    "reporter_2"
+  ],
+  "frontier_screen": [
+    {
+      "genes": [
+        0
+      ],
+      "cardinality": 1,
+      "training_direct_coverage": 0.9602245198023299,
+      "inner_heldout_reporter_gain": -0.03666761144916886
+    },
+    {
+      "genes": [
+        1
+      ],
+      "cardinality": 1,
+      "training_direct_coverage": 0.00010564395705132997,
+      "inner_heldout_reporter_gain": 0.49959801575339
+    },
+    {
+      "genes": [
+        0,
+        1
+      ],
+      "cardinality": 2,
+      "training_direct_coverage": 0.9619062096840477,
+      "inner_heldout_reporter_gain": 0.41586066431976565
+    }
+  ],
+  "certified_direct_subset": {
+    "status": "optimal",
+    "coverage": {
+      "genes": [
+        0
+      ],
+      "targets": {
+        "overall": {
+          "retained": 4.135606209029938,
+          "molecular": 4.306915855347338,
+          "full": 4.306915855347339
+        },
+        "composition": {
+          "retained": 0.0,
+          "molecular": 0.0,
+          "full": 0.0
+        },
+        "state": {
+          "retained": 0.0,
+          "molecular": 0.0,
+          "full": 0.0
+        },
+        "mean": {
+          "retained": 4.135066144372093,
+          "molecular": 4.266578319536454,
+          "full": 4.266578319536455
+        },
+        "variability": {
+          "retained": 0.0005400646578485726,
+          "molecular": 0.022922023041760192,
+          "full": 0.022922023041760192
+        },
+        "dependence": {
+          "retained": 0.0,
+          "molecular": 0.01741551276912727,
+          "full": 0.01741551276912727
+        },
+        "family:occupancy": {
+          "retained": 0.0,
+          "molecular": 0.0,
+          "full": 0.0
+        },
+        "family:mean": {
+          "retained": 4.1350661443720895,
+          "molecular": 4.266578319536451,
+          "full": 4.2665783195364515
+        },
+        "family:variability": {
+          "retained": 0.0005400646578485726,
+          "molecular": 0.022922023041760192,
+          "full": 0.022922023041760192
+        },
+        "family:dependence": {
+          "retained": 0.0,
+          "molecular": 0.017415512769127266,
+          "full": 0.017415512769127266
+        }
+      },
+      "signed_source_energy": {
+        "composition": 0.0,
+        "state": 0.0,
+        "mean": 4.135066144372091,
+        "variability": 0.0005400646578485726,
+        "dependence": 0.0
+      },
+      "full_signed_source_energy": {
+        "composition": 0.0,
+        "state": 0.0,
+        "mean": 4.266578319536453,
+        "variability": 0.022922023041760192,
+        "dependence": 0.017415512769127266
+      }
+    },
+    "objective": 1.0,
+    "bound": 1.0,
+    "relative_gap": 0.0,
+    "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)"
+  },
+  "direct_coordinate_energy": {
+    "0": 4.1390001576207895,
+    "1": 0.0038489482244970434,
+    "2": 0.0819595898122221,
+    "3": 0.08210715968983019
+  },
+  "bootstrap_selection_stability": {
+    "selection_frequency": {
+      "0": 1.0,
+      "1": 0.0
+    },
+    "mean_jaccard": 1.0,
+    "attempted": 33,
+    "feasible": 33,
+    "certified": 33,
+    "statuses": {
+      "optimal": 33
+    }
+  },
+  "reference_selection_stability": {
+    "selection_frequency": {
+      "0": 1.0,
+      "1": 0.0
+    },
+    "mean_jaccard": 1.0,
+    "attempted": 5,
+    "feasible": 5,
+    "certified": 5,
+    "statuses": {
+      "optimal": 5
+    }
+  },
+  "joint_stability": {
+    "reference_panels": {
+      "0.0": [
+        0,
+        1
+      ],
+      "0.25": [
+        0,
+        1
+      ],
+      "0.5": [
+        0,
+        1
+      ],
+      "0.75": [
+        0,
+        1
+      ],
+      "1.0": [
+        0,
+        1
+      ]
+    },
+    "discovery_cluster_resample_panels": [
+      null,
+      [
+        0,
+        1
+      ],
+      null,
+      null,
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      null,
+      [
+        0,
+        1
+      ],
+      null
+    ],
+    "resampling_design": "Conditional on the fixed tuning cohort, state dictionary and feature universe."
+  },
+  "group_summary": "The proxy has zero designed discovery-arm mean contrast and predicts held-out reporter shifts under a deliberately shifted cohort.",
+  "fixed_panel_validation": {
+    "faithful": {
+      "selected": [
+        0
+      ],
+      "molecular_coverage": 0.844062081781705,
+      "independent_reporter_evaluation": {
+        "sources": {
+          "overall": {
+            "baseline_error": 0.5211785406677059,
+            "prediction_error": 0.5193420668707768,
+            "relative_improvement": 0.0035236941923516563
+          },
+          "composition": {
+            "baseline_error": 0.0,
+            "prediction_error": 0.0,
+            "relative_improvement": null
+          },
+          "state": {
+            "baseline_error": 0.0,
+            "prediction_error": 0.0,
+            "relative_improvement": null
+          },
+          "mean": {
+            "baseline_error": 0.29793269370917275,
+            "prediction_error": 0.2839873972817015,
+            "relative_improvement": 0.04680686853750915
+          },
+          "variability": {
+            "baseline_error": 0.14930232006246547,
+            "prediction_error": 0.14879858802239226,
+            "relative_improvement": 0.003373906312121977
+          },
+          "dependence": {
+            "baseline_error": 0.07394352689606791,
+            "prediction_error": 0.08655608156668344,
+            "relative_improvement": -0.17057009856107141
+          }
+        },
+        "intervals": {
+          "overall": [
+            -0.21774770832933737,
+            0.15074673940885547
+          ],
+          "composition": null,
+          "state": null,
+          "mean": [
+            -0.8029972780947808,
+            0.4049845517796871
+          ],
+          "variability": [
+            -0.21611391226968088,
+            0.15848382756844892
+          ],
+          "dependence": [
+            -1.3098419861246589,
+            0.7713488785379315
+          ]
+        },
+        "bootstrap_draws": 79,
+        "coordinates": [
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "overall",
+            "observed": 0.8275391647290473,
+            "reconstructed": 0.3969552549945114,
+            "baseline": 0.387613850139807,
+            "independent": true,
+            "improvement": 0.0035236941923516563,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "overall",
+            "observed": 0.6694950552015118,
+            "reconstructed": 0.35551274047754194,
+            "baseline": 0.3463876252455752,
+            "independent": true,
+            "improvement": 0.0035236941923516563,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "overall",
+            "observed": 0.1498030567949653,
+            "reconstructed": -0.12822228681736014,
+            "baseline": -0.13019297798516516,
+            "independent": true,
+            "improvement": 0.0035236941923516563,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "overall",
+            "observed": -0.002831202550095391,
+            "reconstructed": -0.2702269697784503,
+            "baseline": -0.2691102677615187,
+            "independent": true,
+            "improvement": 0.0035236941923516563,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "overall",
+            "observed": 0.03488765755098289,
+            "reconstructed": -0.25931649192125605,
+            "baseline": -0.23703793318307775,
+            "independent": true,
+            "improvement": 0.0035236941923516563,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "mean",
+            "observed": 0.8275391647290475,
+            "reconstructed": 0.3969552549945113,
+            "baseline": 0.3876138501398071,
+            "independent": true,
+            "improvement": 0.04680686853750915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "mean",
+            "observed": 0.669495055201512,
+            "reconstructed": 0.35551274047754183,
+            "baseline": 0.34638762524557526,
+            "independent": true,
+            "improvement": 0.04680686853750915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.04680686853750915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.04680686853750915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.04680686853750915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.003373906312121977,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.003373906312121977,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "variability",
+            "observed": 0.1498030567949653,
+            "reconstructed": -0.12822228681736014,
+            "baseline": -0.13019297798516516,
+            "independent": true,
+            "improvement": 0.003373906312121977,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "variability",
+            "observed": -0.002831202550095391,
+            "reconstructed": -0.2702269697784504,
+            "baseline": -0.2691102677615187,
+            "independent": true,
+            "improvement": 0.003373906312121977,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.003373906312121977,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.17057009856107141,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.17057009856107141,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.17057009856107141,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.17057009856107141,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "dependence",
+            "observed": 0.03488765755098289,
+            "reconstructed": -0.25931649192125594,
+            "baseline": -0.23703793318307784,
+            "independent": true,
+            "improvement": -0.17057009856107141,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          }
+        ]
+      },
+      "joint_confirmation": false
+    },
+    "reconstruction": {
+      "selected": [
+        1
+      ],
+      "molecular_coverage": 0.021305971407477163,
+      "independent_reporter_evaluation": {
+        "sources": {
+          "overall": {
+            "baseline_error": 0.5211785406677059,
+            "prediction_error": 0.25996050388592096,
+            "relative_improvement": 0.5012064319592408
+          },
+          "composition": {
+            "baseline_error": 0.0,
+            "prediction_error": 0.0,
+            "relative_improvement": null
+          },
+          "state": {
+            "baseline_error": 0.0,
+            "prediction_error": 0.0,
+            "relative_improvement": null
+          },
+          "mean": {
+            "baseline_error": 0.29793269370917275,
+            "prediction_error": 0.012092678300118549,
+            "relative_improvement": 0.9594113752687954
+          },
+          "variability": {
+            "baseline_error": 0.14930232006246547,
+            "prediction_error": 0.16959682809567805,
+            "relative_improvement": -0.13592895291058915
+          },
+          "dependence": {
+            "baseline_error": 0.07394352689606791,
+            "prediction_error": 0.07827099749012445,
+            "relative_improvement": -0.05852399494196514
+          }
+        },
+        "intervals": {
+          "overall": [
+            -0.15971288291751895,
+            0.8461037284367745
+          ],
+          "composition": null,
+          "state": null,
+          "mean": [
+            -3.0687009089732555,
+            0.9961534797494719
+          ],
+          "variability": [
+            -0.3533784891279428,
+            -0.0071371080967613095
+          ],
+          "dependence": [
+            -1.010832581946554,
+            0.23711456956278612
+          ]
+        },
+        "bootstrap_draws": 79,
+        "coordinates": [
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "overall",
+            "observed": 0.8275391647290473,
+            "reconstructed": 0.8269037784247495,
+            "baseline": 0.387613850139807,
+            "independent": true,
+            "improvement": 0.5012064319592408,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "overall",
+            "observed": 0.6694950552015118,
+            "reconstructed": 0.7794599340690977,
+            "baseline": 0.3463876252455752,
+            "independent": true,
+            "improvement": 0.5012064319592408,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "overall",
+            "observed": 0.1498030567949653,
+            "reconstructed": -0.13218989909625778,
+            "baseline": -0.13019297798516516,
+            "independent": true,
+            "improvement": 0.5012064319592408,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "overall",
+            "observed": -0.002831202550095391,
+            "reconstructed": -0.30295917679343165,
+            "baseline": -0.2691102677615187,
+            "independent": true,
+            "improvement": 0.5012064319592408,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "overall",
+            "observed": 0.03488765755098289,
+            "reconstructed": -0.24488188598462862,
+            "baseline": -0.23703793318307775,
+            "independent": true,
+            "improvement": 0.5012064319592408,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "mean",
+            "observed": 0.8275391647290475,
+            "reconstructed": 0.8269037784247497,
+            "baseline": 0.3876138501398071,
+            "independent": true,
+            "improvement": 0.9594113752687954,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "mean",
+            "observed": 0.669495055201512,
+            "reconstructed": 0.779459934069098,
+            "baseline": 0.34638762524557526,
+            "independent": true,
+            "improvement": 0.9594113752687954,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.9594113752687954,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.9594113752687954,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.9594113752687954,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.13592895291058915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.13592895291058915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "variability",
+            "observed": 0.1498030567949653,
+            "reconstructed": -0.13218989909625778,
+            "baseline": -0.13019297798516516,
+            "independent": true,
+            "improvement": -0.13592895291058915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "variability",
+            "observed": -0.002831202550095391,
+            "reconstructed": -0.30295917679343176,
+            "baseline": -0.2691102677615187,
+            "independent": true,
+            "improvement": -0.13592895291058915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.13592895291058915,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.05852399494196514,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.05852399494196514,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.05852399494196514,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.05852399494196514,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "dependence",
+            "observed": 0.03488765755098289,
+            "reconstructed": -0.24488188598462865,
+            "baseline": -0.23703793318307784,
+            "independent": true,
+            "improvement": -0.05852399494196514,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          }
+        ]
+      },
+      "joint_confirmation": false
+    },
+    "joint": {
+      "selected": [
+        0,
+        1
+      ],
+      "molecular_coverage": 0.8699333055711267,
+      "independent_reporter_evaluation": {
+        "sources": {
+          "overall": {
+            "baseline_error": 0.5211785406677059,
+            "prediction_error": 0.28064885424151326,
+            "relative_improvement": 0.4615111092602526
+          },
+          "composition": {
+            "baseline_error": 0.0,
+            "prediction_error": 0.0,
+            "relative_improvement": null
+          },
+          "state": {
+            "baseline_error": 0.0,
+            "prediction_error": 0.0,
+            "relative_improvement": null
+          },
+          "mean": {
+            "baseline_error": 0.29793269370917275,
+            "prediction_error": 0.015045328910377766,
+            "relative_improvement": 0.9495009133671504
+          },
+          "variability": {
+            "baseline_error": 0.14930232006246547,
+            "prediction_error": 0.19762506468683638,
+            "relative_improvement": -0.32365702424552767
+          },
+          "dependence": {
+            "baseline_error": 0.07394352689606791,
+            "prediction_error": 0.06797846064429926,
+            "relative_improvement": 0.08067056714988607
+          }
+        },
+        "intervals": {
+          "overall": [
+            -0.3751774700377257,
+            0.8048457284302021
+          ],
+          "composition": null,
+          "state": null,
+          "mean": [
+            -4.444105942201464,
+            0.99522246847841
+          ],
+          "variability": [
+            -1.02820861242499,
+            -0.04565695444259362
+          ],
+          "dependence": [
+            -1.220418784414535,
+            0.8891684036333221
+          ]
+        },
+        "bootstrap_draws": 79,
+        "coordinates": [
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "overall",
+            "observed": 0.8275391647290473,
+            "reconstructed": 0.8357328179561988,
+            "baseline": 0.387613850139807,
+            "independent": true,
+            "improvement": 0.4615111092602526,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "overall",
+            "observed": 0.6694950552015118,
+            "reconstructed": 0.7918804830806958,
+            "baseline": 0.3463876252455752,
+            "independent": true,
+            "improvement": 0.4615111092602526,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "overall",
+            "observed": 0.1498030567949653,
+            "reconstructed": -0.14383401133479756,
+            "baseline": -0.13019297798516516,
+            "independent": true,
+            "improvement": 0.4615111092602526,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "overall",
+            "observed": -0.002831202550095391,
+            "reconstructed": -0.33660108870969685,
+            "baseline": -0.2691102677615187,
+            "independent": true,
+            "improvement": 0.4615111092602526,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "overall",
+            "observed": 0.03488765755098289,
+            "reconstructed": -0.22583913555685864,
+            "baseline": -0.23703793318307775,
+            "independent": true,
+            "improvement": 0.4615111092602526,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "composition",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "state",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": null,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "mean",
+            "observed": 0.8275391647290475,
+            "reconstructed": 0.8357328179561988,
+            "baseline": 0.3876138501398071,
+            "independent": true,
+            "improvement": 0.9495009133671504,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "mean",
+            "observed": 0.669495055201512,
+            "reconstructed": 0.791880483080696,
+            "baseline": 0.34638762524557526,
+            "independent": true,
+            "improvement": 0.9495009133671504,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.9495009133671504,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.9495009133671504,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "mean",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.9495009133671504,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.32365702424552767,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.32365702424552767,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "variability",
+            "observed": 0.1498030567949653,
+            "reconstructed": -0.14383401133479756,
+            "baseline": -0.13019297798516516,
+            "independent": true,
+            "improvement": -0.32365702424552767,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "variability",
+            "observed": -0.002831202550095391,
+            "reconstructed": -0.33660108870969696,
+            "baseline": -0.2691102677615187,
+            "independent": true,
+            "improvement": -0.32365702424552767,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "variability",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": -0.32365702424552767,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / mean",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.08067056714988607,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / mean",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.08067056714988607,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 / variability",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.08067056714988607,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_2 / variability",
+            "source": "dependence",
+            "observed": 0.0,
+            "reconstructed": 0.0,
+            "baseline": 0.0,
+            "independent": true,
+            "improvement": 0.08067056714988607,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_2",
+            "gene_b": null,
+            "module": "Module 1"
+          },
+          {
+            "coordinate": "type / state / reporter_1 \u00d7 reporter_2 / dependence",
+            "source": "dependence",
+            "observed": 0.03488765755098289,
+            "reconstructed": -0.22583913555685872,
+            "baseline": -0.23703793318307784,
+            "independent": true,
+            "improvement": 0.08067056714988607,
+            "cell_type": "type",
+            "state": "state",
+            "gene": "reporter_1",
+            "gene_b": "reporter_2",
+            "module": "Module 1"
+          }
+        ]
+      },
+      "joint_confirmation": false
+    }
+  }
+}

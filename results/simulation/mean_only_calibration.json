@@ -1,0 +1,46 @@
+{
+  "scenario_scope": "Gaussian donor mean contrasts, fixed occupancy and metric, heterogeneous arm variance",
+  "seed": 873,
+  "runs_per_scenario": 500,
+  "bootstrap_draws": 199,
+  "donors_per_arm": 12,
+  "seconds": 0.3033712499309331,
+  "results": {
+    "baseline_only": {
+      "type_i_error": {
+        "estimate": 0.044,
+        "mc95": [
+          0.029233955628607186,
+          0.06571944287232846
+        ],
+        "events": 22
+      },
+      "coverage": {
+        "estimate": 0.952,
+        "mc95": [
+          0.92957280316411,
+          0.9675347930586469
+        ],
+        "events": 476
+      }
+    },
+    "equal_response": {
+      "type_i_error": {
+        "estimate": 0.064,
+        "mc95": [
+          0.045696016044789414,
+          0.08895240883768414
+        ],
+        "events": 32
+      },
+      "coverage": {
+        "estimate": 0.932,
+        "mc95": [
+          0.9064790772661258,
+          0.9509334925750932
+        ],
+        "events": 466
+      }
+    }
+  }
+}

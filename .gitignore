@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.venv/
+build/
+dist/
+data/
+*.h5ad
+
+/Rplots.pdf
+/references/
+/results/*
+!/results/benchmarks/
+!/results/calibration/
+!/results/simulation/
+!/results/environment.json

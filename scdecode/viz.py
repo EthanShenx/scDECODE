@@ -1,0 +1,331 @@
+"""Render versioned scDECODE plotting data with the optional system R backend."""
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+
+
+SCHEMA_VERSION = "1.0"
+SYSTEM_R = "/usr/local/bin/Rscript"
+
+
+@dataclass(frozen=True)
+class PlotSpec:
+    category: str
+    table: str
+    columns: tuple[str, ...]
+    width: float = 7.5
+    height: float = 5.0
+    optional: tuple[str, ...] = ()
+
+
+PLOTS = {
+    "disease-response-concordance": PlotSpec("overall", "responses", ("response_a", "response_b", "species_a", "species_b", "component", "gene"), 5.7, 4.9),
+    "overall-discordance": PlotSpec("overall", "scores", ("estimate", "scale"), 5.8, 2.8),
+    "baseline-calibration": PlotSpec("overall", "profiles", ("gene", "species", "condition", "profile", "estimate", "scale"), 7.0, 4.65),
+    "source-waterfall": PlotSpec("decomposition", "sources", ("source", "estimate"), 6.5, 3.7),
+    "cell-type-source-heatmap": PlotSpec("decomposition", "contextual_sources", ("cell_type", "state", "source", "estimate", "status"), 6.6, 3.7),
+    "source-interaction-heatmap": PlotSpec("decomposition", "interactions", ("source_a", "source_b", "terms", "order", "estimate", "statistic"), 7.4, 5.0),
+    "source-forest": PlotSpec("decomposition", "sources", ("source", "estimate", "status"), 6.0, 3.15),
+    "cell-state-embedding": PlotSpec("landscape", "embedding", ("x", "y", "species", "condition", "cell_type", "state", "status"), 7.4, 4.5),
+    "cell-composition": PlotSpec("landscape", "composition", ("species", "condition", "donor", "cell_type", "state", "fraction", "level", "view"), 7.2, 4.25),
+    "state-matching-sankey": PlotSpec("landscape", "matching", ("cell_type", "state_a", "state_b", "species_a", "species_b", "weight", "status", "weight_scale"), 7.2, 4.5),
+    "emergent-state": PlotSpec("landscape", "emergent", ("cell_type", "state", "species", "estimate", "status", "donors"), 6.8, 3.2),
+    "source-gene-heatmap": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 7.2, 5.0, ("gene_free",)),
+    "top-discordance-genes": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 6.8, 5.1),
+    "gene-response-profile": PlotSpec("attribution", "profiles", ("gene", "species", "condition", "profile", "estimate", "scale"), 7.2, 4.6),
+    "dependency-network": PlotSpec("attribution", "network", ("gene", "gene_b", "estimate", "magnitude", "module"), 6.4, 4.1, ("attribution",)),
+    "correlation-response-heatmap": PlotSpec("attribution", "correlations", ("gene", "gene_b", "panel", "estimate", "status", "order_a", "order_b"), 7.6, 4.8),
+    "panel-size-coverage": PlotSpec("panels", "panel_coverage", ("size", "coverage", "source", "method"), 8.6, 5.4),
+    "attribution-reconstruction-pareto": PlotSpec("panels", "panel_pareto", ("panel", "size", "coverage", "improvement", "kind", "pareto"), 6.2, 4.0),
+    "source-panel-upset": PlotSpec("panels", "panel_membership", ("source", "gene", "global"), 7.2, 4.65),
+    "gene-selection-stability": PlotSpec("panels", "stability", ("gene", "frequency", "basis"), 7.3, 5.2),
+    "reference-sensitivity": PlotSpec("robustness", "references", ("weight", "reference", "source", "value"), 7.0, 4.6),
+    "observed-reconstructed": PlotSpec("robustness", "reconstruction", ("coordinate", "source", "observed", "reconstructed", "baseline", "panel", "independent"), 8.0, 4.25),
+    "support-missingness": PlotSpec("robustness", "support", ("cell_type", "state", "species", "condition", "donors", "status"), 7.6, 5.5),
+}
+
+CATEGORIES = tuple(dict.fromkeys(spec.category for spec in PLOTS.values()))
+
+
+class VisualizationError(RuntimeError):
+    """A saved bundle or local R environment cannot produce the requested plot."""
+
+
+@dataclass(frozen=True)
+class RenderResult:
+    rendered: dict[str, tuple[Path, ...]]
+    skipped: dict[str, str]
+    manifest: Path
+    gallery: Path | None
+
+
+def _read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise VisualizationError(f"Cannot read plotting data from {path}: {error}") from error
+
+
+def _write_json(path, data):
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def write_plot_bundle(path, tables, *, metadata=None):
+    """Save interoperable tidy plotting tables. Missing values use JSON null."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = {"schema_version": SCHEMA_VERSION, "metadata": metadata or {}, "tables": tables}
+    _validate_bundle(data, path)
+    _write_json(path, data)
+    return path
+
+
+def _validate_bundle(data, path):
+    if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
+        raise VisualizationError(f"{path}: unsupported plotting schema. Expected {SCHEMA_VERSION}.")
+    if not isinstance(data.get("tables"), dict) or not isinstance(data.get("metadata", {}), dict):
+        raise VisualizationError(f"{path}: expected table and metadata objects.")
+    for name, rows in data["tables"].items():
+        if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("comparison"), str) or not row["comparison"] for row in rows):
+            raise VisualizationError(f"{path}: table {name} must contain objects with nonempty comparison labels.")
+        for row in rows:
+            if any(not isinstance(value, (str, bool, int, float, type(None))) for value in row.values()):
+                raise VisualizationError(f"{path}: table {name} contains a non-scalar cell value.")
+    return data
+
+
+def load_plot_data(results):
+    """Load a bundle, saved fit JSON, or directory of versioned/scDECODE results."""
+    from .viz_data import adapt_saved_result
+
+    path = Path(results)
+    if path.is_file():
+        candidates = [path]
+        sidecar = path.with_suffix(".plot-data.json")
+        if sidecar.is_file():
+            candidates = [sidecar]
+    elif path.is_dir():
+        candidates = sorted(set(path.rglob("plot-data.json")) | set(path.rglob("*.plot-data.json")))
+        candidates += sorted((*path.rglob("atlas_feasibility.json"), *path.rglob("panel_validation.json")))
+    else:
+        raise VisualizationError(f"Results path does not exist: {path}")
+    tables, inputs, comparisons = {}, [], {}
+    prior_bundle_tables = {}
+    label_orders = {}
+    for candidate in candidates:
+        result = _read_json(candidate)
+        versioned = "schema_version" in result
+        bundle = _validate_bundle(result, candidate) if versioned else adapt_saved_result(result, candidate)
+        if bundle is None:
+            continue
+        inputs.append(str(candidate.resolve()))
+        for key, value in bundle.get("metadata", {}).get("comparisons", {}).items():
+            comparisons.setdefault(key, value)
+        for key, values in bundle.get("metadata", {}).get("label_orders", {}).items():
+            label_orders.setdefault(key, [])
+            label_orders[key].extend(item for item in values if item not in label_orders[key])
+        for name, records in bundle["tables"].items():
+            included = [row for row in records if versioned or row["comparison"] not in prior_bundle_tables.get(name, ())]
+            tables.setdefault(name, []).extend(included)
+            if versioned:
+                prior_bundle_tables.setdefault(name, set()).update(row["comparison"] for row in records)
+    if not inputs:
+        raise VisualizationError("No recognized results found. Supply a fit JSON, plot-data.json, or a result directory.")
+    return {"schema_version": SCHEMA_VERSION, "metadata": {"inputs": inputs, "comparisons": comparisons, "label_orders": label_orders}, "tables": tables}
+
+
+def _filter(tables, filters, name):
+    result = {}
+    for table, rows in tables.items():
+        filtered = list(rows)
+        for field, terms in filters.items():
+            if not terms:
+                continue
+            values = {str(value).casefold() for value in terms}
+            selector = "component" if field == "source" and table in ("profiles", "responses") else field
+            if not any(selector in row for row in rows):
+                continue
+            # Network and correlation gene selection keeps edges touching the genes.
+            filtered = [
+                row for row in filtered
+                if str(row.get(selector, "")).casefold() in values
+                or (field == "gene" and str(row.get("gene_b", "")).casefold() in values)
+            ]
+        if name == "observed-reconstructed" and table == "reconstruction":
+            filtered = [row for row in filtered if row.get("independent") is True]
+        result[table] = filtered
+    return result
+
+
+def _view(tables, filters, name):
+    """Keep default figures legible while retaining all data in the analysis bundle."""
+    context = filters["cell_type"] or filters["state"]
+    for table, source in tables.items():
+        if table == "composition" and filters["state"]:
+            source = [row for row in source if row.get("level") == "state"]
+        series = {}
+        for row in source:
+            series.setdefault(row["comparison"], []).append(row)
+        if len(series) > 1 and (table == "embedding" or (table == "support" and not filters["comparison"])):
+            # Embeddings have separate axes. The default support matrix shows one comparison.
+            series = {next(iter(series)): next(iter(series.values()))}
+        chosen = []
+        for rows in series.values():
+            if table in ("attribution", "gene_free") and not context:
+                whole = [row for row in rows if row.get("cell_type") == "overall"]
+                if whole:
+                    rows = whole
+            if table == "contextual_sources":
+                rows = [row for row in rows if row.get("cell_type") != "overall"]
+                if not filters["state"] and any(row.get("state") == "overall" for row in rows):
+                    rows = [row for row in rows if row.get("state") == "overall"]
+            if table in ("profiles", "responses") and not filters["source"]:
+                mean = [row for row in rows if row.get("component") == "mean"]
+                if mean:
+                    rows = mean
+            if table in ("profiles", "responses", "network", "correlations"):
+                partitions = {}
+                for row in rows:
+                    key = (
+                        row.get("cell_type"), row.get("state"),
+                        row.get("module") if table in ("network", "correlations") else None,
+                        row.get("gene") if table == "profiles" else None,
+                        row.get("gene_b") if table == "profiles" else None,
+                    )
+                    partitions.setdefault(key, []).append(row)
+                def salience(part):
+                    if table == "profiles":
+                        estimates = [r["estimate"] for r in part if isinstance(r.get("estimate"), (float, int))]
+                        return max(estimates) - min(estimates) if estimates else 0
+                    if table == "responses":
+                        return sum(abs(r["response_a"] - r["response_b"]) for r in part
+                                   if r.get("response_a") is not None and r.get("response_b") is not None)
+                    return sum(abs(r.get("estimate") or 0) for r in part)
+                limit = (3 if table == "profiles" else 1) if not all((filters["cell_type"], filters["state"], filters["gene"])) else len(partitions)
+                if table == "profiles" and filters["gene"]:
+                    limit = max(limit, len(filters["gene"]))
+                ranked = sorted(partitions.values(), key=salience, reverse=True)
+                rows = [row for part in ranked[:limit] for row in part]
+            chosen.extend(rows)
+        tables[table] = chosen
+    return tables
+
+
+def plot(
+    results, *, plot_type=None, category=None, all_plots=False, output=None,
+    formats=("pdf",), width=None, height=None, dpi=300, base_size=11,
+    title=None, subtitle=None, caption=None, x_label=None, y_label=None,
+    top_genes=20, view=None, statistic=None,
+    cell_type=(), state=(), source=(), gene=(), module=(), comparison=(),
+    rscript=SYSTEM_R, timeout=300,
+):
+    """Render saved analysis results. Estimation is never invoked by this API."""
+    if sum((plot_type is not None, category is not None, bool(all_plots))) != 1:
+        raise ValueError("Specify exactly one plot_type, category, or all_plots=True.")
+    if plot_type is not None and plot_type not in PLOTS:
+        raise ValueError(f"Unknown plot type {plot_type}.")
+    if category is not None and category not in CATEGORIES:
+        raise ValueError(f"Unknown plot category {category}.")
+    if isinstance(formats, str):
+        formats = (formats,)
+    formats = tuple(dict.fromkeys(formats))
+    if not formats or set(formats) - {"pdf", "svg", "png"}:
+        raise ValueError("Use one or more of pdf, svg, png.")
+    if not 1 <= (width if width is not None else 7) <= 40 or not 1 <= (height if height is not None else 5) <= 40:
+        raise ValueError("Width and height must be between 1 and 40 inches.")
+    if not 40 <= dpi <= 2400 or not 5 <= base_size <= 40 or top_genes < 1 or timeout <= 0:
+        raise ValueError("Invalid DPI, font size, top-gene limit, or timeout.")
+    bundle = load_plot_data(results)
+    choices = [plot_type] if plot_type is not None else [name for name, spec in PLOTS.items() if category is None or category == spec.category]
+    root = Path(results)
+    destination = Path(output) if output else (root if root.is_dir() else root.parent) / "figures-r"
+    available = bundle["tables"]
+    filters = {key: [value] if isinstance(value, str) else list(value) for key, value in
+               {"cell_type": cell_type, "state": state, "source": source, "gene": gene,
+                "module": module, "comparison": comparison}.items()}
+    jobs, skipped = [], {}
+    for name in choices:
+        spec = PLOTS[name]
+        all_tables = {key: available.get(key, []) for key in (spec.table, *spec.optional)}
+        selected = _view(_filter(all_tables, filters, name), filters, name)
+        rows = selected[spec.table]
+        if not rows:
+            skipped[name] = f"No eligible saved rows in {spec.table} after filters."
+            continue
+        columns = set().union(*(row.keys() for row in rows))
+        absent = set(spec.columns) - columns
+        if absent:
+            skipped[name] = f"Saved {spec.table} lacks {', '.join(sorted(absent))}."
+            continue
+        directory = destination / spec.category
+        opts = {"title": title, "subtitle": subtitle, "caption": caption, "base_size": base_size,
+                "x_label": x_label, "y_label": y_label,
+                "top_genes": top_genes, "view": view, "statistic": statistic, "dpi": dpi,
+                "width": spec.width if width is None else width, "height": spec.height if height is None else height}
+        jobs.append({"name": name, "data": selected, "opts": opts, "category": spec.category,
+                     "outputs": {fmt: str((directory / f"{name}.{fmt}").resolve()) for fmt in formats}})
+    if plot_type is not None and not jobs:
+        raise VisualizationError(skipped[plot_type])
+
+    destination.mkdir(parents=True, exist_ok=True)
+    manifest = destination / "manifest.json"
+    gallery = None
+    rendered = {}
+    if jobs:
+        executable = shutil.which(str(rscript))
+        if executable is None:
+            raise VisualizationError(f"Rscript unavailable at {rscript}. Install system R or supply --rscript.")
+        backend = Path(__file__).with_name("visualization")
+        color_tables = available
+        color_levels = {}
+        for key in ("species", "condition", "cell_type", "state", "source", "module", "comparison",
+                    "status", "panel", "basis", "kind", "method"):
+            values = bundle["metadata"]["label_orders"].get(key, [])
+            seen = set(values)
+            for rows in color_tables.values():
+                for row in rows:
+                    for name in (key, key + "_a", key + "_b"):
+                        value = row.get(name)
+                        if isinstance(value, str) and value and value not in seen:
+                            values.append(value)
+                            seen.add(value)
+            color_levels[key] = values
+        with TemporaryDirectory(prefix="scdecode-plot-") as temp:
+            request = Path(temp) / "request.json"
+            response = Path(temp) / "response.json"
+            _write_json(request, {"jobs": jobs, "metadata": bundle["metadata"], "levels": color_levels,
+                                  "skipped": skipped, "gallery": str((destination / "index.html").resolve())})
+            try:
+                execution = subprocess.run([executable, "--vanilla", str(backend / "render.R"), str(request), str(response)],
+                                           capture_output=True, text=True, timeout=timeout, check=False)
+            except subprocess.TimeoutExpired as error:
+                raise VisualizationError(f"R rendering exceeded {timeout} seconds.") from error
+            if execution.returncode or not response.is_file():
+                raise VisualizationError(execution.stderr.strip() or execution.stdout.strip() or "R rendering failed.")
+            report = _read_json(response)
+        gallery = destination / "index.html"
+        for job in jobs:
+            name = job["name"]
+            failures = report["failed"]
+            if name in failures:
+                skipped[name] = failures[name]
+                continue
+            paths = tuple(Path(job["outputs"][fmt]) for fmt in formats)
+            directory = paths[0].parent
+            _write_json(directory / f"{name}.data.json", {"schema_version": SCHEMA_VERSION,
+                         "metadata": {**bundle["metadata"], "label_orders": color_levels}, "tables": job["data"]})
+            _write_json(directory / f"{name}.plot.json", {"schema_version": SCHEMA_VERSION, "plot_type": name,
+                        "settings": job["opts"], "filters": filters, "formats": formats, "r": report["r"],
+                        "palettes": report.get("plot_palettes", {}).get(name, report["palettes"]),
+                        "warnings": report["warnings"].get(name, []) if isinstance(report["warnings"], dict) else [],
+                        "plot_data": f"{name}.data.json"})
+            rendered[name] = paths
+    _write_json(manifest, {"schema_version": SCHEMA_VERSION, "inputs": bundle["metadata"]["inputs"],
+                "rendered": {name: list(map(str, paths)) for name, paths in rendered.items()}, "skipped": skipped})
+    if plot_type is not None and not rendered:
+        raise VisualizationError(skipped[plot_type])
+    return RenderResult(rendered, skipped, manifest, gallery)

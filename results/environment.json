@@ -1,0 +1,17 @@
+{
+  "python": "3.12.3",
+  "platform": "Darwin arm64",
+  "dependencies": {
+    "numpy": "1.26.4",
+    "scipy": "1.14.1",
+    "pandas": "2.3.3",
+    "anndata": "0.12.11",
+    "h5py": "3.16.0",
+    "scikit-learn": "1.5.1",
+    "matplotlib": "3.9.2",
+    "pytest": "8.3.2"
+  },
+  "reference_registry_sha256": "2fdd7b833597b06eb0ed350b1ed435715d54e1e2673502ac2094ef383fd774b8",
+  "validated_tests": 47,
+  "native_environment": "System R 4.4.0, isolated upstream libraries. See results/benchmarks for sessionInfo."
+}

@@ -1,0 +1,55 @@
+{
+  "case": "Synthetic donor pseudobulk with shared, opposite and null gene effects",
+  "seed": 42,
+  "n_donors_per_arm_per_species": 15,
+  "n_donors": 60,
+  "n_orthologs": 48,
+  "blocks": [
+    "T cells",
+    "Myeloid"
+  ],
+  "native_permutations": 19,
+  "python_runtime_seconds": 0.1351945830974728,
+  "native": {
+    "CAMO": {
+      "status": "completed",
+      "source_ref": "05eccd5a1caf08ca580fdaabe7a897c2e04c9ba4",
+      "message": "Native CAMO 1.0.",
+      "runtime_seconds": 2.0643301671370864,
+      "files": [
+        "camo_genes.tsv",
+        "camo_scores.tsv",
+        "camo_session.txt"
+      ]
+    },
+    "singIST": {
+      "status": "completed",
+      "source_ref": "bcd4e345fa7bc274ecf1ae5d2d26eb43dbe3dbe3",
+      "message": "Native singIST 0.99.62.",
+      "runtime_seconds": 15.717303792014718,
+      "files": [
+        "singist_celltype.tsv",
+        "singist_genes.tsv",
+        "singist_scores.tsv",
+        "singist_session.txt"
+      ]
+    }
+  },
+  "software": {
+    "python": "3.12.11",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1"
+  },
+  "result_files": [
+    "pseudobulk_distances.tsv",
+    "pseudobulk_effects.tsv",
+    "camo_genes.tsv",
+    "camo_scores.tsv",
+    "camo_session.txt",
+    "singist_celltype.tsv",
+    "singist_genes.tsv",
+    "singist_scores.tsv",
+    "singist_session.txt"
+  ]
+}

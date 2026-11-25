@@ -1,0 +1,292 @@
+{
+  "scenario_scope": "All five donor-summary blocks; two cell types, two states per type, four genes in two bivariate modules; interior state mass, complete balanced independent donor arms, no covariates",
+  "production_crosscheck": "23 individual bootstrap draws, point fit, interval and p-value per scenario",
+  "null": "equal cross-species disease contrasts on all response coordinates",
+  "size_correction": "sqrt(n/(n-1)) applied to centered-distance draws, exploratory equal-arm-size sensitivity",
+  "seed": 20261125,
+  "runs_per_scenario_and_arm_size": 500,
+  "bootstrap_draws": 199,
+  "seconds": 6.025173750007525,
+  "results": {
+    "8": {
+      "baseline_only": {
+        "type_i_error": {
+          "estimate": 0.082,
+          "mc95": [
+            0.06101908946846893,
+            0.10935485915738874
+          ],
+          "events": 41
+        },
+        "coverage": {
+          "estimate": 0.914,
+          "mc95": [
+            0.8861601885014424,
+            0.9355268575963923
+          ],
+          "events": 457
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.03,
+          "mc95": [
+            0.018263213197913387,
+            0.04890366683594572
+          ],
+          "events": 15
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.968,
+          "mc95": [
+            0.9486551309545582,
+            0.9802084863734289
+          ],
+          "events": 484
+        }
+      },
+      "equal_response": {
+        "type_i_error": {
+          "estimate": 0.074,
+          "mc95": [
+            0.05416118475101197,
+            0.10033475332223055
+          ],
+          "events": 37
+        },
+        "coverage": {
+          "estimate": 0.918,
+          "mc95": [
+            0.8906451408426113,
+            0.938980910531531
+          ],
+          "events": 459
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.022,
+          "mc95": [
+            0.012328008269927578,
+            0.03896086121131637
+          ],
+          "events": 11
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.972,
+          "mc95": [
+            0.9535535973250512,
+            0.9832490252792435
+          ],
+          "events": 486
+        }
+      }
+    },
+    "12": {
+      "baseline_only": {
+        "type_i_error": {
+          "estimate": 0.044,
+          "mc95": [
+            0.029233955628607186,
+            0.06571944287232846
+          ],
+          "events": 22
+        },
+        "coverage": {
+          "estimate": 0.948,
+          "mc95": [
+            0.9248988560621545,
+            0.9642697348842948
+          ],
+          "events": 474
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.022,
+          "mc95": [
+            0.012328008269927578,
+            0.03896086121131637
+          ],
+          "events": 11
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.976,
+          "mc95": [
+            0.9585229425360993,
+            0.986218685344503
+          ],
+          "events": 488
+        }
+      },
+      "equal_response": {
+        "type_i_error": {
+          "estimate": 0.044,
+          "mc95": [
+            0.029233955628607186,
+            0.06571944287232846
+          ],
+          "events": 22
+        },
+        "coverage": {
+          "estimate": 0.952,
+          "mc95": [
+            0.92957280316411,
+            0.9675347930586469
+          ],
+          "events": 476
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.026,
+          "mc95": [
+            0.015256383923327246,
+            0.043971490834224275
+          ],
+          "events": 13
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.97,
+          "mc95": [
+            0.9510963331640543,
+            0.9817367868020865
+          ],
+          "events": 485
+        }
+      }
+    },
+    "24": {
+      "baseline_only": {
+        "type_i_error": {
+          "estimate": 0.058,
+          "mc95": [
+            0.0406837291117572,
+            0.08205618785625499
+          ],
+          "events": 29
+        },
+        "coverage": {
+          "estimate": 0.938,
+          "mc95": [
+            0.9133402868983618,
+            0.9559807908573184
+          ],
+          "events": 469
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.044,
+          "mc95": [
+            0.029233955628607186,
+            0.06571944287232846
+          ],
+          "events": 22
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.956,
+          "mc95": [
+            0.9342805571276716,
+            0.9707660443713928
+          ],
+          "events": 478
+        }
+      },
+      "equal_response": {
+        "type_i_error": {
+          "estimate": 0.044,
+          "mc95": [
+            0.029233955628607186,
+            0.06571944287232846
+          ],
+          "events": 22
+        },
+        "coverage": {
+          "estimate": 0.95,
+          "mc95": [
+            0.9272318388284524,
+            0.9659062547561506
+          ],
+          "events": 475
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.03,
+          "mc95": [
+            0.018263213197913387,
+            0.04890366683594572
+          ],
+          "events": 15
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.964,
+          "mc95": [
+            0.9438156730319722,
+            0.9771089390197072
+          ],
+          "events": 482
+        }
+      }
+    },
+    "48": {
+      "baseline_only": {
+        "type_i_error": {
+          "estimate": 0.054,
+          "mc95": [
+            0.03737435018105752,
+            0.07742656151064709
+          ],
+          "events": 27
+        },
+        "coverage": {
+          "estimate": 0.938,
+          "mc95": [
+            0.9133402868983618,
+            0.9559807908573184
+          ],
+          "events": 469
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.048,
+          "mc95": [
+            0.03246520694135317,
+            0.07042719683589006
+          ],
+          "events": 24
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.944,
+          "mc95": [
+            0.920255206353293,
+            0.9609743793168485
+          ],
+          "events": 472
+        }
+      },
+      "equal_response": {
+        "type_i_error": {
+          "estimate": 0.06,
+          "mc95": [
+            0.04234835648094619,
+            0.08436106312521978
+          ],
+          "events": 30
+        },
+        "coverage": {
+          "estimate": 0.936,
+          "mc95": [
+            0.9110475911623159,
+            0.9543039839552105
+          ],
+          "events": 468
+        },
+        "size_corrected_type_i_error": {
+          "estimate": 0.056,
+          "mc95": [
+            0.03902562068315149,
+            0.0797447936467069
+          ],
+          "events": 28
+        },
+        "size_corrected_coverage": {
+          "estimate": 0.938,
+          "mc95": [
+            0.9133402868983618,
+            0.9559807908573184
+          ],
+          "events": 469
+        }
+      }
+    }
+  }
+}

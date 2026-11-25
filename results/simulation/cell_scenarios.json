@@ -1,0 +1,2574 @@
+{
+  "baseline_only": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 1832905688,
+        "energy": 0.05358307138764892,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 4.70249963562651e-05,
+          "state": 3.6873610600505085e-05,
+          "mean": 0.01675741136033689,
+          "variability": 0.009773088286665819,
+          "dependence": 0.02673420812144136
+        },
+        "source_vector_error": {
+          "composition": 0.00685747740472144,
+          "state": 0.006072364498323951,
+          "mean": 0.12945042047184277,
+          "variability": 0.09885893124379719,
+          "dependence": 0.16350598802931152
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1524787190,
+        "energy": 0.10985718985558762,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 6.5607593920729e-05,
+          "state": 0.00013949205302983883,
+          "mean": 0.030761577200851528,
+          "variability": 0.041730325580518104,
+          "dependence": 0.03732160301610424
+        },
+        "source_vector_error": {
+          "composition": 0.008099851475226506,
+          "state": 0.011810675384153051,
+          "mean": 0.17538978647815137,
+          "variability": 0.20428001757518552,
+          "dependence": 0.19318799915135576
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 555341652,
+        "energy": 0.10197625340442959,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0003389384906321068,
+          "state": 0.0008917052671764192,
+          "mean": 0.010520082991674609,
+          "variability": 0.049848565695779265,
+          "dependence": 0.04042745200361007
+        },
+        "source_vector_error": {
+          "composition": 0.018410282198600508,
+          "state": 0.02986143444606135,
+          "mean": 0.1025674558116492,
+          "variability": 0.22326792357116432,
+          "dependence": 0.20106579023695223
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 159695858,
+        "energy": 0.09249429475842691,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0012603091097084474,
+          "state": 0.0018141194486113335,
+          "mean": 0.025205310787839094,
+          "variability": 0.024675532764263305,
+          "dependence": 0.029503717577097
+        },
+        "source_vector_error": {
+          "composition": 0.035500832521343034,
+          "state": 0.042592481127674796,
+          "mean": 0.15876180519205207,
+          "variability": 0.15708447652223087,
+          "dependence": 0.17176646231758108
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3726929630,
+        "energy": 0.08573249617314574,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0013990694042974481,
+          "state": 3.84310515961938e-05,
+          "mean": 0.008922202252456535,
+          "variability": 0.022974804237354166,
+          "dependence": 0.05179038767187616
+        },
+        "source_vector_error": {
+          "composition": 0.03740413619237113,
+          "state": 0.006199278312529113,
+          "mean": 0.09445740972764675,
+          "variability": 0.1515744181494825,
+          "dependence": 0.22757501548253525
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1329248131,
+        "energy": 0.09421429669513509,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0006604889069362768,
+          "state": 0.00013489216603791961,
+          "mean": 0.019802700719263502,
+          "variability": 0.030641245391440614,
+          "dependence": 0.0421619009374506
+        },
+        "source_vector_error": {
+          "composition": 0.025699978734160012,
+          "state": 0.011614308676710794,
+          "mean": 0.1407220690555092,
+          "variability": 0.17504640925034884,
+          "dependence": 0.20533363323491502
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1141558471,
+        "energy": 0.10272119194589319,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 6.162442362428291e-05,
+          "state": 0.0011294294138015518,
+          "mean": 0.021694956229167485,
+          "variability": 0.04059266832824859,
+          "dependence": 0.0395301146919
+        },
+        "source_vector_error": {
+          "composition": 0.007850122522883507,
+          "state": 0.03360698459846631,
+          "mean": 0.14729207795793867,
+          "variability": 0.2014762227367006,
+          "dependence": 0.19882181643848845
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2944941922,
+        "energy": 0.1385927181825626,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0001903662843427192,
+          "state": 4.174692788333989e-05,
+          "mean": 0.05008892476069217,
+          "variability": 0.030571104836613128,
+          "dependence": 0.0572878217142888
+        },
+        "source_vector_error": {
+          "composition": 0.013797328884342767,
+          "state": 0.006461186259762203,
+          "mean": 0.22380555122849874,
+          "variability": 0.17484594601137635,
+          "dependence": 0.23934874496075553
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "equal_response": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 727645066,
+        "energy": 0.10381326228561615,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.00045520941456345104,
+          "state": 0.0008115656297818007,
+          "mean": 0.03656477028004151,
+          "variability": 0.028146686407610713,
+          "dependence": 0.04000741997789825
+        },
+        "source_vector_error": {
+          "composition": 0.021335637196096373,
+          "state": 0.028487990974826582,
+          "mean": 0.19121916818154372,
+          "variability": 0.1677697422290763,
+          "dependence": 0.20001854908457428
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 988413000,
+        "energy": 0.11250590768608401,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0011352196967171105,
+          "state": 0.00021656368582231533,
+          "mean": 0.0307096658694071,
+          "variability": 0.031777301358323046,
+          "dependence": 0.05076057394338164
+        },
+        "source_vector_error": {
+          "composition": 0.03369302148393804,
+          "state": 0.014716102942773788,
+          "mean": 0.1752417355238389,
+          "variability": 0.1782618898091318,
+          "dependence": 0.22530107399518015
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 861692169,
+        "energy": 0.09037679379674174,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 2.2638562701093317e-05,
+          "state": 0.0006136455644096508,
+          "mean": 0.02053641041512881,
+          "variability": 0.0285321206873071,
+          "dependence": 0.04178800033847628
+        },
+        "source_vector_error": {
+          "composition": 0.004757999863502869,
+          "state": 0.024771870426143656,
+          "mean": 0.143305304909235,
+          "variability": 0.16891453663704348,
+          "dependence": 0.20442113476467222
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 50236239,
+        "energy": 0.08429207725495078,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0001949945387871041,
+          "state": 0.0015476729638902594,
+          "mean": 0.027957887181786854,
+          "variability": 0.026512435219949337,
+          "dependence": 0.02438584253568848
+        },
+        "source_vector_error": {
+          "composition": 0.013964044499610567,
+          "state": 0.03934047488135164,
+          "mean": 0.16720612184303196,
+          "variability": 0.16282639595578272,
+          "dependence": 0.15615967000377684
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1654208481,
+        "energy": 0.12226025504904023,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0002043994672289496,
+          "state": 0.002100373412901275,
+          "mean": 0.03681582569809409,
+          "variability": 0.020325555546181266,
+          "dependence": 0.06382418297645051
+        },
+        "source_vector_error": {
+          "composition": 0.014296834168057961,
+          "state": 0.04582983103723245,
+          "mean": 0.19187450507582837,
+          "variability": 0.14256772266604129,
+          "dependence": 0.2526344849311956
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2148364861,
+        "energy": 0.09769457518787546,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0002519957644359174,
+          "state": 0.004733449222553547,
+          "mean": 0.020159322904706366,
+          "variability": 0.03480052619804002,
+          "dependence": 0.03751727030229119
+        },
+        "source_vector_error": {
+          "composition": 0.0158743744580981,
+          "state": 0.06880006702433905,
+          "mean": 0.1419835303995022,
+          "variability": 0.18654899141523124,
+          "dependence": 0.19369375390624033
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2230092299,
+        "energy": 0.06553305465540117,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.00037443926963831435,
+          "state": 5.131994237581438e-05,
+          "mean": 0.016793195246239345,
+          "variability": 0.025681786085133884,
+          "dependence": 0.0235323251815952
+        },
+        "source_vector_error": {
+          "composition": 0.01935043331913563,
+          "state": 0.007163793853525825,
+          "mean": 0.12958856140199776,
+          "variability": 0.16025537771049644,
+          "dependence": 0.15340249405272133
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3372772666,
+        "energy": 0.09350950423369113,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0030062124328951597,
+          "state": 0.0012590229770645693,
+          "mean": 0.010604610544693058,
+          "variability": 0.03616541126126673,
+          "dependence": 0.04093104033183353
+        },
+        "source_vector_error": {
+          "composition": 0.0548289379150751,
+          "state": 0.03548271377818457,
+          "mean": 0.10297868976003267,
+          "variability": 0.1901720569938358,
+          "dependence": 0.20231421188792825
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "composition": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 1626817721,
+        "energy": 0.13671359516630918,
+        "oracle_energy": 0.06720665721623102,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.056619968273772595,
+          "state": 0.00023153601702244242,
+          "mean": 0.016213150081790896,
+          "variability": 0.033869089574993384,
+          "dependence": 0.03569493006375927
+        },
+        "source_vector_error": {
+          "composition": 0.029052888844254866,
+          "state": 0.015216307601466344,
+          "mean": 0.1273308685346601,
+          "variability": 0.18403556605991514,
+          "dependence": 0.1889310193265237
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3351675891,
+        "energy": 0.16316752535006074,
+        "oracle_energy": 0.0648317379027426,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.06174217963600315,
+          "state": 0.002510062188872328,
+          "mean": 0.016020285634808444,
+          "variability": 0.02038338273821734,
+          "dependence": 0.052019685788048546
+        },
+        "source_vector_error": {
+          "composition": 0.017363896101572556,
+          "state": 0.050100520844321844,
+          "mean": 0.1265712670190531,
+          "variability": 0.14277038466789022,
+          "dependence": 0.2280782448811121
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2678328766,
+        "energy": 0.1339492056112877,
+        "oracle_energy": 0.06514086237947961,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.04948203136204474,
+          "state": 0.0006449920230653229,
+          "mean": 0.019878244407736084,
+          "variability": 0.025949941593891083,
+          "dependence": 0.025164162418694562
+        },
+        "source_vector_error": {
+          "composition": 0.036579967067067995,
+          "state": 0.025396693152166937,
+          "mean": 0.1409902280576072,
+          "variability": 0.16108985565171718,
+          "dependence": 0.15863216073260353
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 732546338,
+        "energy": 0.17114726386775952,
+        "oracle_energy": 0.08411336099884653,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.08735684328899436,
+          "state": 0.0005827185042550185,
+          "mean": 0.04247905198974382,
+          "variability": 0.01847911401110848,
+          "dependence": 0.06352773729322113
+        },
+        "source_vector_error": {
+          "composition": 0.015662670788285725,
+          "state": 0.02413956305020906,
+          "mean": 0.2061044686311867,
+          "variability": 0.13593790498278424,
+          "dependence": 0.25204709340363585
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1893998712,
+        "energy": 0.19274794313426882,
+        "oracle_energy": 0.07209955105699276,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.07832045552612016,
+          "state": 0.0037549640009183444,
+          "mean": 0.033297098813252456,
+          "variability": 0.04879314250283523,
+          "dependence": 0.03487226779461523
+        },
+        "source_vector_error": {
+          "composition": 0.021537359357115426,
+          "state": 0.06127776106319767,
+          "mean": 0.18247492653307867,
+          "variability": 0.22089169858289204,
+          "dependence": 0.18674117862596679
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 111087847,
+        "energy": 0.12769728973423022,
+        "oracle_energy": 0.0794811830608446,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.07670688571337952,
+          "state": 0.0026273035419908447,
+          "mean": 0.025954605156426332,
+          "variability": 0.02299989684825568,
+          "dependence": 0.04078475215105312
+        },
+        "source_vector_error": {
+          "composition": 0.019918018430692602,
+          "state": 0.0512572291680973,
+          "mean": 0.16110433003624183,
+          "variability": 0.1516571687994197,
+          "dependence": 0.20195235118971286
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2080303409,
+        "energy": 0.11534047869534925,
+        "oracle_energy": 0.07252356055022369,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.07797415316751721,
+          "state": 0.0015918951739762868,
+          "mean": 0.00870516301371071,
+          "variability": 0.013723288044014036,
+          "dependence": 0.019680847225129486
+        },
+        "source_vector_error": {
+          "composition": 0.019020035758292315,
+          "state": 0.03989856105145005,
+          "mean": 0.09330146308451283,
+          "variability": 0.1171464384606465,
+          "dependence": 0.1402884429492661
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3401188382,
+        "energy": 0.1935846974308738,
+        "oracle_energy": 0.06842269243586355,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0847812141282758,
+          "state": 0.001996166191754922,
+          "mean": 0.02299223673689038,
+          "variability": 0.03648477733129067,
+          "dependence": 0.05006052690302166
+        },
+        "source_vector_error": {
+          "composition": 0.038432650551436805,
+          "state": 0.04467847570984178,
+          "mean": 0.151631912000378,
+          "variability": 0.19100988804585659,
+          "dependence": 0.2237420990851334
+        },
+        "sign_agreement": {
+          "composition": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "state": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 296903425,
+        "energy": 0.07750118278929774,
+        "oracle_energy": 0.019016976531909535,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0001563005503121471,
+          "state": 0.014976555080478654,
+          "mean": 0.015495600707462882,
+          "variability": 0.019134758045219448,
+          "dependence": 0.018359414143104408
+        },
+        "source_vector_error": {
+          "composition": 0.012502021848970953,
+          "state": 0.020972423186816552,
+          "mean": 0.1244813267420575,
+          "variability": 0.13832844264727137,
+          "dependence": 0.13549691562210708
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3369349648,
+        "energy": 0.09192225765748907,
+        "oracle_energy": 0.02242754237739977,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 3.923831607676778e-05,
+          "state": 0.020020326747391452,
+          "mean": 0.018533795979894817,
+          "variability": 0.030773959220315623,
+          "dependence": 0.0340121288868853
+        },
+        "source_vector_error": {
+          "composition": 0.00626404949507647,
+          "state": 0.020364700689686575,
+          "mean": 0.13613888489294607,
+          "variability": 0.17542508150294708,
+          "dependence": 0.18442377527554654
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3666177167,
+        "energy": 0.1293632266347977,
+        "oracle_energy": 0.018932092148594537,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.00012058540256555205,
+          "state": 0.022105992114146156,
+          "mean": 0.02986480584482671,
+          "variability": 0.028481105804549003,
+          "dependence": 0.04084320623741518
+        },
+        "source_vector_error": {
+          "composition": 0.010981138491320108,
+          "state": 0.02547692469180153,
+          "mean": 0.17281436816661602,
+          "variability": 0.16876346110621518,
+          "dependence": 0.20209702184202313
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 342577102,
+        "energy": 0.08272347827876364,
+        "oracle_energy": 0.019974834115606743,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.00034994376655343533,
+          "state": 0.018531907941208143,
+          "mean": 0.013263399030889618,
+          "variability": 0.019829541615972605,
+          "dependence": 0.026315982544085577
+        },
+        "source_vector_error": {
+          "composition": 0.01870678397142158,
+          "state": 0.02283521624858103,
+          "mean": 0.11516683129655698,
+          "variability": 0.1408174052309323,
+          "dependence": 0.16222201621261392
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1347039508,
+        "energy": 0.08480591905876225,
+        "oracle_energy": 0.01953799812940879,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0008161984894214254,
+          "state": 0.01743577580137028,
+          "mean": 0.008721457380818037,
+          "variability": 0.02604871752541948,
+          "dependence": 0.031119059008074608
+        },
+        "source_vector_error": {
+          "composition": 0.028569187762717815,
+          "state": 0.01736268170922389,
+          "mean": 0.09338874333032883,
+          "variability": 0.16139615090025994,
+          "dependence": 0.17640594946904314
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2405454151,
+        "energy": 0.10891993763721557,
+        "oracle_energy": 0.021337335621131787,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0013037189380995912,
+          "state": 0.02229933523967092,
+          "mean": 0.022327687444164756,
+          "variability": 0.028197299228213388,
+          "dependence": 0.03945223384593191
+        },
+        "source_vector_error": {
+          "composition": 0.036107048316078,
+          "state": 0.037619913624520857,
+          "mean": 0.149424520893208,
+          "variability": 0.16792051461394877,
+          "dependence": 0.19862586399039756
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1210592105,
+        "energy": 0.10212307678175955,
+        "oracle_energy": 0.018675140366553808,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0009663494696607453,
+          "state": 0.01776201587874497,
+          "mean": 0.014181155067509419,
+          "variability": 0.022351839565276373,
+          "dependence": 0.04531536339102589
+        },
+        "source_vector_error": {
+          "composition": 0.03108616202847732,
+          "state": 0.02695120857632985,
+          "mean": 0.11908465504635524,
+          "variability": 0.14950531617730645,
+          "dependence": 0.21287405523225672
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 37264247,
+        "energy": 0.1374551453725827,
+        "oracle_energy": 0.019494370692907423,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0014227824686471862,
+          "state": 0.02101390107287327,
+          "mean": 0.026344960465719564,
+          "variability": 0.03674783801608714,
+          "dependence": 0.05104596970358196
+        },
+        "source_vector_error": {
+          "composition": 0.03771978882028883,
+          "state": 0.021743672208594526,
+          "mean": 0.1623113072639105,
+          "variability": 0.19169725615169128,
+          "dependence": 0.22593355152252612
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "mean": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 1266756099,
+        "energy": 0.4325365732498888,
+        "oracle_energy": 0.3226856444961522,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 7.531322785122004e-05,
+          "state": 0.0010697028988690617,
+          "mean": 0.3939249767947034,
+          "variability": 0.017060187652240245,
+          "dependence": 0.02494810011598507
+        },
+        "source_vector_error": {
+          "composition": 0.008678319413989095,
+          "state": 0.032706312829009966,
+          "mean": 0.10023104142695678,
+          "variability": 0.13061465328300745,
+          "dependence": 0.1579496758970561
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3259000832,
+        "energy": 0.46800369930218727,
+        "oracle_energy": 0.3938731386656806,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00032604249896515074,
+          "state": 0.0067014654805249655,
+          "mean": 0.3772430964046392,
+          "variability": 0.027796518733421517,
+          "dependence": 0.0619906418095115
+        },
+        "source_vector_error": {
+          "composition": 0.018056646946904367,
+          "state": 0.08186247907634465,
+          "mean": 0.21796810400040426,
+          "variability": 0.1667228800537632,
+          "dependence": 0.24897919955191336
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1226844695,
+        "energy": 0.4925436235214753,
+        "oracle_energy": 0.365025273272982,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0006133308689258537,
+          "state": 4.317731706402075e-05,
+          "mean": 0.4139899731704232,
+          "variability": 0.04055907623964259,
+          "dependence": 0.035188881291836796
+        },
+        "source_vector_error": {
+          "composition": 0.024765517739911147,
+          "state": 0.006570944914091181,
+          "mean": 0.16780402064152866,
+          "variability": 0.2013928405868555,
+          "dependence": 0.18758699659581096
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 472007671,
+        "energy": 0.5210573302938354,
+        "oracle_energy": 0.4148221170670163,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0002090223722601003,
+          "state": 0.0011620610859871601,
+          "mean": 0.4559912360256995,
+          "variability": 0.03662508196160196,
+          "dependence": 0.03289748048193459
+        },
+        "source_vector_error": {
+          "composition": 0.014457606034890434,
+          "state": 0.034089017087430964,
+          "mean": 0.11027750276444229,
+          "variability": 0.1913768062268831,
+          "dependence": 0.18137662606282703
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 247577189,
+        "energy": 0.5310395770471694,
+        "oracle_energy": 0.3681599101321329,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00013339856307033107,
+          "state": 0.004184077777406754,
+          "mean": 0.467681427036874,
+          "variability": 0.022665375737152004,
+          "dependence": 0.03875777634780074
+        },
+        "source_vector_error": {
+          "composition": 0.011549829568886767,
+          "state": 0.06468444772436999,
+          "mean": 0.13934462593373925,
+          "variability": 0.1505502432317929,
+          "dependence": 0.19686994780260583
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 200209725,
+        "energy": 0.531544863515182,
+        "oracle_energy": 0.38386890834327636,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0006785244718851327,
+          "state": 8.864438700005626e-06,
+          "mean": 0.45857925358804397,
+          "variability": 0.031695822144972144,
+          "dependence": 0.045200717576557366
+        },
+        "source_vector_error": {
+          "composition": 0.026048502296391874,
+          "state": 0.0029773207250824735,
+          "mean": 0.1271759470167984,
+          "variability": 0.17803320517524854,
+          "dependence": 0.21260460384610058
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3503133207,
+        "energy": 0.5386424844053294,
+        "oracle_energy": 0.5361487106450151,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0012849258600805943,
+          "state": 0.0002444067920487892,
+          "mean": 0.4806568380836781,
+          "variability": 0.03287767746481392,
+          "dependence": 0.03146913559397312
+        },
+        "source_vector_error": {
+          "composition": 0.03584586252387567,
+          "state": 0.015633515025380223,
+          "mean": 0.14392628740369956,
+          "variability": 0.18132202697083968,
+          "dependence": 0.17739542156992982
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1422915798,
+        "energy": 0.4248129489064732,
+        "oracle_energy": 0.3095785103648025,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0009244876186032365,
+          "state": 4.648306836327364e-05,
+          "mean": 0.3533654879612584,
+          "variability": 0.031731268811089515,
+          "dependence": 0.04066355541079515
+        },
+        "source_vector_error": {
+          "composition": 0.03040538798639538,
+          "state": 0.006817849247620076,
+          "mean": 0.08556945959874873,
+          "variability": 0.1781327280740109,
+          "dependence": 0.20165206522819237
+        },
+        "sign_agreement": {
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "variability": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 62839332,
+        "energy": 0.20879153368100398,
+        "oracle_energy": 0.19132749999999996,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00011134767419222087,
+          "state": 0.00033069775308366457,
+          "mean": 0.01129336742804431,
+          "variability": 0.15473259396078462,
+          "dependence": 0.04092288308803158
+        },
+        "source_vector_error": {
+          "composition": 0.010552140739784551,
+          "state": 0.018185097005066115,
+          "mean": 0.1062702565539592,
+          "variability": 0.14936207501939455,
+          "dependence": 0.20229405104459097
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 4234801248,
+        "energy": 0.2838059650142042,
+        "oracle_energy": 0.19132749999999996,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 2.616975651406251e-05,
+          "state": 0.004763745895546094,
+          "mean": 0.06722296224280505,
+          "variability": 0.17564317325799522,
+          "dependence": 0.04460473391232016
+        },
+        "source_vector_error": {
+          "composition": 0.005115638426830273,
+          "state": 0.06901989492563788,
+          "mean": 0.2592739135408826,
+          "variability": 0.19204991885417091,
+          "dependence": 0.21119832838429417
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 412291776,
+        "energy": 0.3595467691814079,
+        "oracle_energy": 0.19132749999999996,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00011041352997192244,
+          "state": 0.00036748220678321797,
+          "mean": 0.03571638464188878,
+          "variability": 0.26065736883641305,
+          "dependence": 0.06279448336300059
+        },
+        "source_vector_error": {
+          "composition": 0.010507784256060953,
+          "state": 0.019169825423910828,
+          "mean": 0.1889877896634827,
+          "variability": 0.22122151935002357,
+          "dependence": 0.25058827459200994
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3484122113,
+        "energy": 0.28159766155082083,
+        "oracle_energy": 0.19132749999999996,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.000469557943084559,
+          "state": 0.00040709425535252915,
+          "mean": 0.027313263798970394,
+          "variability": 0.22642499584448592,
+          "dependence": 0.023999510258222178
+        },
+        "source_vector_error": {
+          "composition": 0.021669285707760628,
+          "state": 0.02017657689878363,
+          "mean": 0.1652672496260841,
+          "variability": 0.15643491418140196,
+          "dependence": 0.15491775320544182
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3785310089,
+        "energy": 0.3416988549260324,
+        "oracle_energy": 0.16895388823557494,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00018686364407066464,
+          "state": 0.0003674918317332333,
+          "mean": 0.021427441679241616,
+          "variability": 0.2860630372134956,
+          "dependence": 0.03707440035858113
+        },
+        "source_vector_error": {
+          "composition": 0.013669807755439162,
+          "state": 0.019170076466546327,
+          "mean": 0.14638115206283087,
+          "variability": 0.21561698053056297,
+          "dependence": 0.19254713801711293
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1431328647,
+        "energy": 0.3387389083879475,
+        "oracle_energy": 0.19132749999999996,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.001050979322360208,
+          "state": 0.0001937060261080287,
+          "mean": 0.036593919175538676,
+          "variability": 0.2598943214320603,
+          "dependence": 0.037259401316873594
+        },
+        "source_vector_error": {
+          "composition": 0.03241881124224341,
+          "state": 0.013917831228608454,
+          "mean": 0.19129537154761136,
+          "variability": 0.21032740060386612,
+          "dependence": 0.19302694453592117
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2634425298,
+        "energy": 0.17563804402073485,
+        "oracle_energy": 0.15794417486527695,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0005724837880442288,
+          "state": 0.0014873357681665506,
+          "mean": 0.017728556604268746,
+          "variability": 0.12541835270345753,
+          "dependence": 0.03399663028986499
+        },
+        "source_vector_error": {
+          "composition": 0.023926633445686185,
+          "state": 0.038565992378863406,
+          "mean": 0.13314862599467087,
+          "variability": 0.16987333669012006,
+          "dependence": 0.1843817515099176
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1936287217,
+        "energy": 0.2659935868373692,
+        "oracle_energy": 0.19132749999999996,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00018760289015733156,
+          "state": 0.0003428665489069242,
+          "mean": 0.006297006994594083,
+          "variability": 0.21602804100265474,
+          "dependence": 0.04280415188276907
+        },
+        "source_vector_error": {
+          "composition": 0.013696820439698098,
+          "state": 0.018516655986082483,
+          "mean": 0.07935368293024643,
+          "variability": 0.13546062500264622,
+          "dependence": 0.20689164285385978
+        },
+        "sign_agreement": {
+          "variability": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "dependence": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 1398256729,
+        "energy": 0.22621105146266948,
+        "oracle_energy": 0.176425332623665,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 1.1387090445434235e-05,
+          "state": 0.0006558252660221354,
+          "mean": 0.014005810113678137,
+          "variability": 0.03041782542712191,
+          "dependence": 0.18381460436971553
+        },
+        "source_vector_error": {
+          "composition": 0.0033744763216585526,
+          "state": 0.025609085614721496,
+          "mean": 0.11834614532665666,
+          "variability": 0.17440706816847162,
+          "dependence": 0.1879929276587258
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1682915675,
+        "energy": 0.2734657178515592,
+        "oracle_energy": 0.21193003307956593,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0019999231376486206,
+          "state": 0.0007717766539383909,
+          "mean": 0.015040499866019828,
+          "variability": 0.05976940205522299,
+          "dependence": 0.1902493420707185
+        },
+        "source_vector_error": {
+          "composition": 0.04472050019452623,
+          "state": 0.02778086848783513,
+          "mean": 0.12263971569609833,
+          "variability": 0.24447781505736466,
+          "dependence": 0.2152318494589011
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3523907773,
+        "energy": 0.2347429951821862,
+        "oracle_energy": 0.1897817452414749,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.002122898319334851,
+          "state": 6.433081714477775e-05,
+          "mean": 0.03779725559360917,
+          "variability": 0.03897167746652449,
+          "dependence": 0.15534966843749354
+        },
+        "source_vector_error": {
+          "composition": 0.0460749207197891,
+          "state": 0.008020649421635242,
+          "mean": 0.19441516297246253,
+          "variability": 0.19741245519602985,
+          "dependence": 0.1672055839261717
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2750975470,
+        "energy": 0.3182185754934539,
+        "oracle_energy": 0.223745962503302,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00043870368479513984,
+          "state": 0.0008538257342995693,
+          "mean": 0.03029321755825545,
+          "variability": 0.047079848561270926,
+          "dependence": 0.23681865966474236
+        },
+        "source_vector_error": {
+          "composition": 0.020945254469572336,
+          "state": 0.029220296615530262,
+          "mean": 0.17404946871006372,
+          "variability": 0.21697891271105338,
+          "dependence": 0.15064301462131216
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2723795985,
+        "energy": 0.22040871344099666,
+        "oracle_energy": 0.16916546229995316,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00026536367907836376,
+          "state": 0.0006566177165769901,
+          "mean": 0.03389741187250718,
+          "variability": 0.019723948791769204,
+          "dependence": 0.1655368031104853
+        },
+        "source_vector_error": {
+          "composition": 0.016289987080362087,
+          "state": 0.025624553002481627,
+          "mean": 0.18411249787156542,
+          "variability": 0.14044197660161725,
+          "dependence": 0.16397105851441465
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1584574825,
+        "energy": 0.278735767599804,
+        "oracle_energy": 0.19903941960131924,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0004364050756254302,
+          "state": 0.0002538666928023056,
+          "mean": 0.018364122771007914,
+          "variability": 0.023303547627392486,
+          "dependence": 0.23849402780951737
+        },
+        "source_vector_error": {
+          "composition": 0.02089031056795064,
+          "state": 0.015933194682872156,
+          "mean": 0.13551428991441425,
+          "variability": 0.15265499542233293,
+          "dependence": 0.2130025980680548
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2907141249,
+        "energy": 0.23288264344344717,
+        "oracle_energy": 0.19673023090374775,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.00018882739568356632,
+          "state": 0.00033795390234451236,
+          "mean": 0.01431816178017,
+          "variability": 0.012214784593397612,
+          "dependence": 0.2046197745599293
+        },
+        "source_vector_error": {
+          "composition": 0.013741448092670812,
+          "state": 0.018383522577148058,
+          "mean": 0.1196585215526667,
+          "variability": 0.11052051661749329,
+          "dependence": 0.2098759805180405
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3492455890,
+        "energy": 0.2402455391902684,
+        "oracle_energy": 0.18799515460222027,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 2.0679773902512898e-07,
+          "state": 0.0034381212264424014,
+          "mean": 0.017443616047917238,
+          "variability": 0.029947689577599714,
+          "dependence": 0.1911246701487137
+        },
+        "source_vector_error": {
+          "composition": 0.00045475019409025984,
+          "state": 0.05863549459535923,
+          "mean": 0.13207428231081644,
+          "variability": 0.17305400769008417,
+          "dependence": 0.20830730253372334
+        },
+        "sign_agreement": {
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "mixed": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 2568655821,
+        "energy": 0.6824778123582922,
+        "oracle_energy": 0.698266572232228,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.08833478961214028,
+          "state": 0.023897324373913852,
+          "mean": 0.37802796089851787,
+          "variability": 0.1466117934688873,
+          "dependence": 0.21120292665465668
+        },
+        "source_vector_error": {
+          "composition": 0.03054539930377707,
+          "state": 0.02660145949491306,
+          "mean": 0.12026428952304566,
+          "variability": 0.1594560316807013,
+          "dependence": 0.24812326226454148
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1215997220,
+        "energy": 0.8043925553583448,
+        "oracle_energy": 0.5931642326178334,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.07201323156572838,
+          "state": 0.02406411423706329,
+          "mean": 0.36823691864883384,
+          "variability": 0.23191547399209406,
+          "dependence": 0.2232377362775797
+        },
+        "source_vector_error": {
+          "composition": 0.020214661469972854,
+          "state": 0.021847806130485464,
+          "mean": 0.14857065901202643,
+          "variability": 0.18077069867673226,
+          "dependence": 0.24482956183835897
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1550092154,
+        "energy": 0.7309468052824661,
+        "oracle_energy": 0.6029115582187814,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.08347825386647834,
+          "state": 0.02564508779473329,
+          "mean": 0.3785215104723191,
+          "variability": 0.2554754995769118,
+          "dependence": 0.15647857750103777
+        },
+        "source_vector_error": {
+          "composition": 0.0405335668997774,
+          "state": 0.07202262662933365,
+          "mean": 0.10264954417601493,
+          "variability": 0.21020170122794563,
+          "dependence": 0.2184135150097537
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3597257419,
+        "energy": 0.6222597897861517,
+        "oracle_energy": 0.5499622370897591,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.09830637756867766,
+          "state": 0.02332863313591808,
+          "mean": 0.28211309714393706,
+          "variability": 0.1659671012180195,
+          "dependence": 0.16297100814584226
+        },
+        "source_vector_error": {
+          "composition": 0.0485491743491936,
+          "state": 0.05832897788310995,
+          "mean": 0.12670229643915407,
+          "variability": 0.19049741205234236,
+          "dependence": 0.22359482251507512
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 0.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 4149061419,
+        "energy": 0.7522206679640251,
+        "oracle_energy": 0.5777964080987937,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.08258986669344609,
+          "state": 0.013415692029064393,
+          "mean": 0.3977172945648138,
+          "variability": 0.19106863845016267,
+          "dependence": 0.1790757454325816
+        },
+        "source_vector_error": {
+          "composition": 0.039915389642070274,
+          "state": 0.05439227337684937,
+          "mean": 0.19039171143855324,
+          "variability": 0.15963143833734503,
+          "dependence": 0.2168794296278102
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2050738660,
+        "energy": 0.5878255913514965,
+        "oracle_energy": 0.5982223437900628,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.09138933052820467,
+          "state": 0.026073641335868192,
+          "mean": 0.30472229829614533,
+          "variability": 0.1211090956938835,
+          "dependence": 0.20413874142949026
+        },
+        "source_vector_error": {
+          "composition": 0.04659376808028482,
+          "state": 0.042483298675146317,
+          "mean": 0.19888007339906955,
+          "variability": 0.1304941965136093,
+          "dependence": 0.20933107298942658
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2138555982,
+        "energy": 0.7226105165633365,
+        "oracle_energy": 0.6844604035736906,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.09411211991325633,
+          "state": 0.01737685199607937,
+          "mean": 0.41886320780188524,
+          "variability": 0.19009732176135088,
+          "dependence": 0.15336794635895623
+        },
+        "source_vector_error": {
+          "composition": 0.025518587462351278,
+          "state": 0.03780369231647444,
+          "mean": 0.16886384727259413,
+          "variability": 0.20222628807840523,
+          "dependence": 0.17195498746665033
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 363833637,
+        "energy": 0.5767251545306067,
+        "oracle_energy": 0.6145310216084419,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.07460768196429557,
+          "state": 0.03029535059984593,
+          "mean": 0.2914316361598079,
+          "variability": 0.1752041656146561,
+          "dependence": 0.1690074792324799
+        },
+        "source_vector_error": {
+          "composition": 0.019968270510333227,
+          "state": 0.0535354439159304,
+          "mean": 0.12473311558629338,
+          "variability": 0.15849108033179482,
+          "dependence": 0.20101446485902058
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0,
+          "variability": 1.0,
+          "dependence": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "cancellation": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 3923373971,
+        "energy": 0.25954152616325443,
+        "oracle_energy": 0.1398383475146468,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.07651409802517442,
+          "state": 0.021877329451827916,
+          "mean": 0.0632728754935372,
+          "variability": 0.02639171278231255,
+          "dependence": 0.04126436993793356
+        },
+        "source_vector_error": {
+          "composition": 0.019340154184801103,
+          "state": 0.01988199165337158,
+          "mean": 0.14759555663000756,
+          "variability": 0.16245526394153115,
+          "dependence": 0.20313633337720152
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2880281788,
+        "energy": 0.2908735283375961,
+        "oracle_energy": 0.13374400780536705,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.10343152142267448,
+          "state": 0.02333170957161449,
+          "mean": 0.06106244202839761,
+          "variability": 0.02488515082669563,
+          "dependence": 0.03475228175423521
+        },
+        "source_vector_error": {
+          "composition": 0.059053923359761215,
+          "state": 0.0708622499171652,
+          "mean": 0.20426674100870787,
+          "variability": 0.15775027995758242,
+          "dependence": 0.18641963886413687
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1644390681,
+        "energy": 0.207756080847722,
+        "oracle_energy": 0.12103253018447348,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.06150856665430959,
+          "state": 0.028135431767223145,
+          "mean": 0.07566664686546759,
+          "variability": 0.033118126782813964,
+          "dependence": 0.017632203711257087
+        },
+        "source_vector_error": {
+          "composition": 0.020050472172078324,
+          "state": 0.05625218958750063,
+          "mean": 0.15083413449182587,
+          "variability": 0.18198386407265332,
+          "dependence": 0.1327863084480365
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1140700293,
+        "energy": 0.3016036782865092,
+        "oracle_energy": 0.1457473892840261,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.055382948437462665,
+          "state": 0.011479495582106664,
+          "mean": 0.079619728078306,
+          "variability": 0.05715296263291943,
+          "dependence": 0.0634495226401123
+        },
+        "source_vector_error": {
+          "composition": 0.03997251944420824,
+          "state": 0.04426311726212515,
+          "mean": 0.1541990568604767,
+          "variability": 0.239066858081415,
+          "dependence": 0.25189188680882973
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2380741699,
+        "energy": 0.2772108963428836,
+        "oracle_energy": 0.1373849261765859,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.05973842749191306,
+          "state": 0.02188610325729668,
+          "mean": 0.0903762986924049,
+          "variability": 0.03196395734429516,
+          "dependence": 0.07075450216823335
+        },
+        "source_vector_error": {
+          "composition": 0.025441066128634813,
+          "state": 0.04118666074358318,
+          "mean": 0.1563908877469103,
+          "variability": 0.17878466753134947,
+          "dependence": 0.2659971845118541
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1386756367,
+        "energy": 0.20510276932233862,
+        "oracle_energy": 0.13428554644662233,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.0678276541458502,
+          "state": 0.020173778940224308,
+          "mean": 0.054192655740433845,
+          "variability": 0.018373791778399852,
+          "dependence": 0.02219280181372127
+        },
+        "source_vector_error": {
+          "composition": 0.01958191963161116,
+          "state": 0.07710735370936403,
+          "mean": 0.11850439932881325,
+          "variability": 0.1355499604514876,
+          "dependence": 0.148972486767595
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3832010171,
+        "energy": 0.22304352638679428,
+        "oracle_energy": 0.12893968751925977,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.06560299511706236,
+          "state": 0.01709906080863016,
+          "mean": 0.07224866225522872,
+          "variability": 0.027775354221093944,
+          "dependence": 0.03440536921779229
+        },
+        "source_vector_error": {
+          "composition": 0.01943997179832714,
+          "state": 0.022118377259103414,
+          "mean": 0.1251275217174302,
+          "variability": 0.1666593958380203,
+          "dependence": 0.18548684378627042
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2006404455,
+        "energy": 0.17440659126039268,
+        "oracle_energy": 0.13780984240963867,
+        "active_source_recovered": true,
+        "estimated_component_energies": {
+          "composition": 0.05605249564612819,
+          "state": 0.02412892319163441,
+          "mean": 0.053334550444106864,
+          "variability": 0.025447334928812085,
+          "dependence": 0.023159414907941125
+        },
+        "source_vector_error": {
+          "composition": 0.030408956716780573,
+          "state": 0.03324532178174518,
+          "mean": 0.12745472621878268,
+          "variability": 0.1595222082620852,
+          "dependence": 0.15218217670917025
+        },
+        "sign_agreement": {
+          "composition": 1.0,
+          "state": 1.0,
+          "mean": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "shared_emergence": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 2334041633,
+        "energy": 0.09990225547763598,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.00015175177360689425,
+          "state": 0.007258646032699781,
+          "mean": 0.01099583019819122,
+          "variability": 0.025024362635215444,
+          "dependence": 0.06145533692638391
+        },
+        "source_vector_error": {
+          "composition": 0.012318756983027722,
+          "state": 0.08519768795395671,
+          "mean": 0.10486100418263798,
+          "variability": 0.158190905665324,
+          "dependence": 0.24790186954999738
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2503616073,
+        "energy": 0.0959473966967747,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0001543983083191093,
+          "state": 0.0007521390195723038,
+          "mean": 0.009423778051104129,
+          "variability": 0.03903731157361612,
+          "dependence": 0.045664545218978704
+        },
+        "source_vector_error": {
+          "composition": 0.012425711582002428,
+          "state": 0.027425153045558447,
+          "mean": 0.09707614563374531,
+          "variability": 0.19757862124636896,
+          "dependence": 0.21369264193925513
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 658039918,
+        "energy": 0.06131489266123753,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0007011975340389669,
+          "state": 0.00035805737073331905,
+          "mean": 0.012247393181319944,
+          "variability": 0.02199027670631306,
+          "dependence": 0.02524464401013661
+        },
+        "source_vector_error": {
+          "composition": 0.026480134705831215,
+          "state": 0.01892240393642729,
+          "mean": 0.11066794107292294,
+          "variability": 0.14829118890316126,
+          "dependence": 0.15888563185554763
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 4111491778,
+        "energy": 0.09597473784595836,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0004755154213737353,
+          "state": 0.0005585916270224024,
+          "mean": 0.007200152481304777,
+          "variability": 0.038870339574798636,
+          "dependence": 0.0490237337990487
+        },
+        "source_vector_error": {
+          "composition": 0.02180631608900814,
+          "state": 0.02363454308892817,
+          "mean": 0.08485371224233373,
+          "variability": 0.19715562273188822,
+          "dependence": 0.22141303890929437
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 244062430,
+        "energy": 0.06332437634799111,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0008785811425437485,
+          "state": 0.0004926334192377452,
+          "mean": 0.014851961054007788,
+          "variability": 0.023333647800475733,
+          "dependence": 0.024691147685051533
+        },
+        "source_vector_error": {
+          "composition": 0.029640869463356645,
+          "state": 0.022195346792464075,
+          "mean": 0.12186862210597028,
+          "variability": 0.152753552497072,
+          "dependence": 0.1571341709656163
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2529062082,
+        "energy": 0.0851540290593411,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.00030267268424820267,
+          "state": 0.0003525051604012188,
+          "mean": 0.03407194144160759,
+          "variability": 0.023845838054031496,
+          "dependence": 0.027482874583791353
+        },
+        "source_vector_error": {
+          "composition": 0.017397490745742695,
+          "state": 0.01877512078260001,
+          "mean": 0.18458586468526672,
+          "variability": 0.15442097672930158,
+          "dependence": 0.16577959640375337
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1824507189,
+        "energy": 0.08897061493036651,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0012013990396162108,
+          "state": 0.0013925423463313007,
+          "mean": 0.020731720461696895,
+          "variability": 0.04267241189766954,
+          "dependence": 0.023046424772870916
+        },
+        "source_vector_error": {
+          "composition": 0.03466120366658104,
+          "state": 0.03731678370829004,
+          "mean": 0.14398513972524002,
+          "variability": 0.20657301831959937,
+          "dependence": 0.1518104896667912
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3568965960,
+        "energy": 0.1234372608502368,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.001442645435639963,
+          "state": 0.001205102080540003,
+          "mean": 0.04345174925641353,
+          "variability": 0.03458757032450932,
+          "dependence": 0.049232860919131476
+        },
+        "source_vector_error": {
+          "composition": 0.03798217260294575,
+          "state": 0.03471458022992649,
+          "mean": 0.20845083174795329,
+          "variability": 0.18597733820148443,
+          "dependence": 0.2218847919960525
+        },
+        "sign_agreement": {},
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "unilateral_emergence": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 1912279231,
+        "energy": 0.11497313950608726,
+        "oracle_energy": 0.016669227664445906,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0026167549836099407,
+          "state": 0.015941380304815202,
+          "mean": 0.030924247713919616,
+          "variability": 0.02697569912365768,
+          "dependence": 0.0360569535335849
+        },
+        "source_vector_error": {
+          "composition": 0.051154227426576784,
+          "state": 0.017212591694943147,
+          "mean": 0.17585291499977934,
+          "variability": 0.1642428053938975,
+          "dependence": 0.18988668603560624
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3872424900,
+        "energy": 0.13862659347874545,
+        "oracle_energy": 0.016564894915395062,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 6.113342723464675e-05,
+          "state": 0.017762278092515515,
+          "mean": 0.04040659203778707,
+          "variability": 0.04195775553900995,
+          "dependence": 0.03615699731113493
+        },
+        "source_vector_error": {
+          "composition": 0.007818786813479873,
+          "state": 0.02962340967758882,
+          "mean": 0.201013910060441,
+          "variability": 0.2048359234582888,
+          "dependence": 0.1901499337657916
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1507000030,
+        "energy": 0.12292962390355044,
+        "oracle_energy": 0.0167712244243501,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.00139736859311378,
+          "state": 0.018768527729425916,
+          "mean": 0.023516482361473724,
+          "variability": 0.026580180462242156,
+          "dependence": 0.04324247377533352
+        },
+        "source_vector_error": {
+          "composition": 0.037381393675380535,
+          "state": 0.044711700064010075,
+          "mean": 0.15335084727993428,
+          "variability": 0.16303429228920568,
+          "dependence": 0.20794824782943838
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 891940711,
+        "energy": 0.09046148340266379,
+        "oracle_energy": 0.016591105562160927,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0002760505004351213,
+          "state": 0.017665792995440764,
+          "mean": 0.019921556525760335,
+          "variability": 0.029195122814771768,
+          "dependence": 0.02144365662698118
+        },
+        "source_vector_error": {
+          "composition": 0.01661476754080903,
+          "state": 0.042495390218326407,
+          "mean": 0.1411437441963346,
+          "variability": 0.17086580352654468,
+          "dependence": 0.14643652763904633
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2956188347,
+        "energy": 0.10910126076193231,
+        "oracle_energy": 0.016455817335145104,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 8.570501320158317e-05,
+          "state": 0.0172955526240477,
+          "mean": 0.022247360451402128,
+          "variability": 0.0379351232978611,
+          "dependence": 0.029063846412448947
+        },
+        "source_vector_error": {
+          "composition": 0.009257700211261065,
+          "state": 0.030694266389076408,
+          "mean": 0.1491554908523388,
+          "variability": 0.19476941058046332,
+          "dependence": 0.17048122011661268
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 994947622,
+        "energy": 0.11838143460661595,
+        "oracle_energy": 0.01662352770231319,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0024985701861063732,
+          "state": 0.019978736833834415,
+          "mean": 0.018082029748231133,
+          "variability": 0.049214296358501684,
+          "dependence": 0.03811367184027327
+        },
+        "source_vector_error": {
+          "composition": 0.04998569981611114,
+          "state": 0.050260590449918416,
+          "mean": 0.1344694379709796,
+          "variability": 0.221842954268333,
+          "dependence": 0.19522723129797562
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 587118202,
+        "energy": 0.11473921857795473,
+        "oracle_energy": 0.016716719379652946,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.002350573450146105,
+          "state": 0.01943505505276321,
+          "mean": 0.015927824289702745,
+          "variability": 0.03170890671484814,
+          "dependence": 0.044430095434775795
+        },
+        "source_vector_error": {
+          "composition": 0.048482712900023504,
+          "state": 0.041573412238824235,
+          "mean": 0.12620548438836857,
+          "variability": 0.17806994893818592,
+          "dependence": 0.21078447626610408
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3207442060,
+        "energy": 0.102768442109614,
+        "oracle_energy": 0.016520180975383224,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0008466493353186868,
+          "state": 0.02261317008555868,
+          "mean": 0.015970792593070948,
+          "variability": 0.028845472813573553,
+          "dependence": 0.03440489871728673
+        },
+        "source_vector_error": {
+          "composition": 0.029097239307513123,
+          "state": 0.07327597560984113,
+          "mean": 0.12637560125701064,
+          "variability": 0.16983955020422525,
+          "dependence": 0.18548557549655104
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "rare_unequal_depth": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 3344358027,
+        "energy": 0.08786348694168442,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0034797199033357496,
+          "state": 0.00839295278485227,
+          "mean": 0.02261343675359887,
+          "variability": 0.03786935524395943,
+          "dependence": 0.028395455327593307
+        },
+        "source_vector_error": {
+          "composition": 0.05898915072566946,
+          "state": 0.0916130601216457,
+          "mean": 0.15037764712083665,
+          "variability": 0.19460050165392542,
+          "dependence": 0.1685095110894139
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      },
+      {
+        "seed": 2119423273,
+        "energy": 0.16572494701925589,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 1.586088279055006e-07,
+          "state": 0.0008386754803812518,
+          "mean": 0.037176036688040426,
+          "variability": 0.05569224652575234,
+          "dependence": 0.06759200107594897
+        },
+        "source_vector_error": {
+          "composition": 0.000398257238359205,
+          "state": 0.028959894343406224,
+          "mean": 0.1928108832199065,
+          "variability": 0.23599204759006676,
+          "dependence": 0.25998461699867736
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      },
+      {
+        "seed": 3130328930,
+        "energy": 0.20120040970578676,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0008386122607186227,
+          "state": 0.004709504282884901,
+          "mean": 0.0604114088851889,
+          "variability": 0.08668400463849489,
+          "dependence": 0.05396991011983921
+        },
+        "source_vector_error": {
+          "composition": 0.02895880281915367,
+          "state": 0.06862582810345462,
+          "mean": 0.2457873245006522,
+          "variability": 0.2944214744859737,
+          "dependence": 0.23231424863714065
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      },
+      {
+        "seed": 2311810387,
+        "energy": 0.12284773991445459,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.001711393528421914,
+          "state": 0.0006203007966034401,
+          "mean": 0.04027071423270276,
+          "variability": 0.03988434027825434,
+          "dependence": 0.03972525520964402
+        },
+        "source_vector_error": {
+          "composition": 0.0413689923544424,
+          "state": 0.02490583860470151,
+          "mean": 0.20067564434355945,
+          "variability": 0.19971064137460062,
+          "dependence": 0.19931195450761105
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      },
+      {
+        "seed": 170785577,
+        "energy": 0.13098711352873454,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 9.588636059770396e-05,
+          "state": 0.0022769857291108954,
+          "mean": 0.042812772451694014,
+          "variability": 0.038520897579611135,
+          "dependence": 0.04344285299275728
+        },
+        "source_vector_error": {
+          "composition": 0.009792158117478697,
+          "state": 0.04771777162767448,
+          "mean": 0.20691247534088905,
+          "variability": 0.19626741344301438,
+          "dependence": 0.20842949165786803
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      },
+      {
+        "seed": 1711302157,
+        "energy": 0.1459096842586127,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.006974196962270646,
+          "state": 0.00021200641908430832,
+          "mean": 0.01880116015556093,
+          "variability": 0.04043247910753234,
+          "dependence": 0.0703539536937042
+        },
+        "source_vector_error": {
+          "composition": 0.08351165764293418,
+          "state": 0.014560440209152618,
+          "mean": 0.13711732259477988,
+          "variability": 0.20107829099018207,
+          "dependence": 0.2652431972618793
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      },
+      {
+        "seed": 801552126,
+        "energy": 0.11553595394798177,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.0004699441406729788,
+          "state": 0.0014183583177979219,
+          "mean": 0.018655518182516755,
+          "variability": 0.021842443647310236,
+          "dependence": 0.07429347700059334
+        },
+        "source_vector_error": {
+          "composition": 0.021678195051087135,
+          "state": 0.03766109820222881,
+          "mean": 0.13658520484487605,
+          "variability": 0.14779189303649315,
+          "dependence": 0.27256829786421116
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      },
+      {
+        "seed": 3647559619,
+        "energy": 0.16312939914778632,
+        "oracle_energy": 0.0,
+        "active_source_recovered": null,
+        "estimated_component_energies": {
+          "composition": 0.005377318525408308,
+          "state": 0.00479533251280951,
+          "mean": 0.05075268547604614,
+          "variability": 0.05154143600290888,
+          "dependence": 0.0663976734127132
+        },
+        "source_vector_error": {
+          "composition": 0.0733302020003239,
+          "state": 0.06924833942275807,
+          "mean": 0.22528356681313028,
+          "variability": 0.22702739042439105,
+          "dependence": 0.257677460040092
+        },
+        "sign_agreement": {},
+        "supported_state_count": 3
+      }
+    ]
+  },
+  "continuum": {
+    "replicates": 8,
+    "unsupported": [],
+    "runs": [
+      {
+        "seed": 2893506189,
+        "energy": 0.13477696313803994,
+        "oracle_energy": 0.0008368022278792177,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.001809608848262271,
+          "state": 0.0014276397880908062,
+          "mean": 0.010180955901037847,
+          "variability": 0.04330595362931911,
+          "dependence": 0.07475315077282295
+        },
+        "source_vector_error": {
+          "composition": 0.04253949750834242,
+          "state": 0.02638655480870735,
+          "mean": 0.10090072299561509,
+          "variability": 0.20810082563343932,
+          "dependence": 0.2734102243384891
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2570244125,
+        "energy": 0.08517555434688133,
+        "oracle_energy": 0.0008344027346296697,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 2.688302688444607e-07,
+          "state": 0.0016252071874769385,
+          "mean": 0.016933500008248982,
+          "variability": 0.026298004323516734,
+          "dependence": 0.04182486084466296
+        },
+        "source_vector_error": {
+          "composition": 0.0005184884462015144,
+          "state": 0.01618934450769615,
+          "mean": 0.13012878239747339,
+          "variability": 0.16216659435135442,
+          "dependence": 0.20451127314811515
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 13015986,
+        "energy": 0.09470265130180854,
+        "oracle_energy": 0.0008535439625417514,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.00294806804308978,
+          "state": 0.0029467893456379267,
+          "mean": 0.028011861991436862,
+          "variability": 0.016763114331362725,
+          "dependence": 0.0447228015862153
+        },
+        "source_vector_error": {
+          "composition": 0.05429611443823379,
+          "state": 0.0489881945322165,
+          "mean": 0.16736744603248524,
+          "variability": 0.1294724462245258,
+          "dependence": 0.21147766214476482
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 558285736,
+        "energy": 0.10884383558133916,
+        "oracle_energy": 0.0008397145237729466,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.00021742097394182705,
+          "state": 0.0010265701538598746,
+          "mean": 0.02963223928574442,
+          "variability": 0.024522371766280453,
+          "dependence": 0.05463799942343183
+        },
+        "source_vector_error": {
+          "composition": 0.014745201726047258,
+          "state": 0.022821930480890894,
+          "mean": 0.1721401733638735,
+          "variability": 0.156596206104364,
+          "dependence": 0.23374772602836552
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 745221392,
+        "energy": 0.10578728181789969,
+        "oracle_energy": 0.0008355493036632946,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0006948354444617836,
+          "state": 0.001487982508940892,
+          "mean": 0.03170941315111739,
+          "variability": 0.022263635217581297,
+          "dependence": 0.048379210353099306
+        },
+        "source_vector_error": {
+          "composition": 0.02635973149449333,
+          "state": 0.02825533215265719,
+          "mean": 0.17807137094748665,
+          "variability": 0.14921003725480836,
+          "dependence": 0.2199527457275751
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 1057111402,
+        "energy": 0.11651852681438479,
+        "oracle_energy": 0.0008404607666575127,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.000770510957785106,
+          "state": 0.009104989772304775,
+          "mean": 0.024971058071553677,
+          "variability": 0.029542132429080818,
+          "dependence": 0.04666986639770807
+        },
+        "source_vector_error": {
+          "composition": 0.02775807914436995,
+          "state": 0.0927187433628933,
+          "mean": 0.15802233409095587,
+          "variability": 0.17187824885389313,
+          "dependence": 0.21603209575826476
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 3179763336,
+        "energy": 0.10345703050589466,
+        "oracle_energy": 0.0008469786496848868,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0001564677252411072,
+          "state": 0.0017512654165803441,
+          "mean": 0.01355702809614564,
+          "variability": 0.039579826272047786,
+          "dependence": 0.04619613913009893
+        },
+        "source_vector_error": {
+          "composition": 0.012508705977882253,
+          "state": 0.020909522334894064,
+          "mean": 0.11643465161259187,
+          "variability": 0.19894679256536857,
+          "dependence": 0.21493287121819904
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      },
+      {
+        "seed": 2590576305,
+        "energy": 0.13166618655404094,
+        "oracle_energy": 0.0008430152634206736,
+        "active_source_recovered": false,
+        "estimated_component_energies": {
+          "composition": 0.0010232039940997902,
+          "state": 0.00319415787414881,
+          "mean": 0.021243855757860572,
+          "variability": 0.04136646838952647,
+          "dependence": 0.06468482210376832
+        },
+        "source_vector_error": {
+          "composition": 0.03198755998978025,
+          "state": 0.05178620256380567,
+          "mean": 0.1457527212708585,
+          "variability": 0.2033874833649467,
+          "dependence": 0.25433210985592897
+        },
+        "sign_agreement": {
+          "state": 1.0
+        },
+        "supported_state_count": 4
+      }
+    ]
+  },
+  "confounded": {
+    "replicates": 8,
+    "unsupported": [
+      "only (0, 0) donor rows have both condition and covariate support",
+      "only (0, 0) donor rows have both condition and covariate support",
+      "only (0, 0) donor rows have both condition and covariate support",
+      "only (0, 0) donor rows have both condition and covariate support",
+      "only (0, 0) donor rows have both condition and covariate support",
+      "only (0, 0) donor rows have both condition and covariate support",
+      "only (0, 0) donor rows have both condition and covariate support",
+      "only (0, 0) donor rows have both condition and covariate support"
+    ],
+    "runs": []
+  }
+}

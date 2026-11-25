@@ -1,0 +1,97 @@
+pathway	celltype	gene	contribution
+null	T cells	gene24	0.0
+null	T cells	gene25	0.0
+null	T cells	gene26	0.0
+null	T cells	gene27	0.0
+null	T cells	gene28	0.0
+null	T cells	gene29	0.0
+null	T cells	gene30	0.0
+null	T cells	gene31	0.0
+null	T cells	gene32	0.0
+null	T cells	gene33	0.0
+null	T cells	gene34	0.0
+null	T cells	gene35	0.0
+null	T cells	gene36	0.0
+null	T cells	gene37	0.0
+null	T cells	gene38	0.0
+null	T cells	gene39	0.0
+null	T cells	gene40	0.0
+null	T cells	gene41	0.0
+null	T cells	gene42	0.0
+null	T cells	gene43	0.0
+null	T cells	gene44	0.0
+null	T cells	gene45	0.0
+null	T cells	gene46	0.0
+null	T cells	gene47	0.0
+null	Myeloid	gene24	0.0
+null	Myeloid	gene25	0.0
+null	Myeloid	gene26	0.0
+null	Myeloid	gene27	0.0
+null	Myeloid	gene28	0.0
+null	Myeloid	gene29	0.0
+null	Myeloid	gene30	0.0
+null	Myeloid	gene31	0.0
+null	Myeloid	gene32	0.0
+null	Myeloid	gene33	0.0
+null	Myeloid	gene34	0.0
+null	Myeloid	gene35	0.0
+null	Myeloid	gene36	0.0
+null	Myeloid	gene37	0.0
+null	Myeloid	gene38	0.0
+null	Myeloid	gene39	0.0
+null	Myeloid	gene40	0.0
+null	Myeloid	gene41	0.0
+null	Myeloid	gene42	0.0
+null	Myeloid	gene43	0.0
+null	Myeloid	gene44	0.0
+null	Myeloid	gene45	0.0
+null	Myeloid	gene46	0.0
+null	Myeloid	gene47	0.0
+opposed	T cells	gene00	-21.7706343053034
+opposed	T cells	gene01	-6.39487493926657
+opposed	T cells	gene02	-10.1097161063432
+opposed	T cells	gene03	-20.1722278242862
+opposed	T cells	gene04	0.0
+opposed	T cells	gene05	-8.2076521680802
+opposed	T cells	gene06	-7.11711381423143
+opposed	T cells	gene07	-4.35877754950068
+opposed	T cells	gene08	0.0
+opposed	T cells	gene09	-3.50636384811494
+opposed	T cells	gene10	0.0
+opposed	T cells	gene11	-11.9343765976875
+opposed	Myeloid	gene00	-33.174139274539
+opposed	Myeloid	gene01	-17.1269898517271
+opposed	Myeloid	gene02	0.0
+opposed	Myeloid	gene03	-6.31272275874536
+opposed	Myeloid	gene04	-0.700659300176562
+opposed	Myeloid	gene05	-13.35020806641
+opposed	Myeloid	gene06	-0.225753684879333
+opposed	Myeloid	gene07	-2.17981097508627
+opposed	Myeloid	gene08	0.0
+opposed	Myeloid	gene09	0.0
+opposed	Myeloid	gene10	-16.7444599731338
+opposed	Myeloid	gene11	-4.32675790710072
+shared	T cells	gene12	5.02895587114593
+shared	T cells	gene13	10.44042590466
+shared	T cells	gene14	0.0
+shared	T cells	gene15	13.9705275617348
+shared	T cells	gene16	8.82434355383662
+shared	T cells	gene17	15.5792565411894
+shared	T cells	gene18	0.0
+shared	T cells	gene19	10.7425716692323
+shared	T cells	gene20	9.47012766016381
+shared	T cells	gene21	0.0
+shared	T cells	gene22	13.7597942798438
+shared	T cells	gene23	9.3499118477922
+shared	Myeloid	gene12	15.2415281152597
+shared	Myeloid	gene13	5.13512771854384
+shared	Myeloid	gene14	20.7518404020321
+shared	Myeloid	gene15	12.4142324829526
+shared	Myeloid	gene16	0.0
+shared	Myeloid	gene17	7.09442353341058
+shared	Myeloid	gene18	21.8126506879725
+shared	Myeloid	gene19	5.71188110441853
+shared	Myeloid	gene20	0.0
+shared	Myeloid	gene21	0.0
+shared	Myeloid	gene22	0.302988903394824
+shared	Myeloid	gene23	9.25022874486995

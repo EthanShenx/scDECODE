@@ -1,0 +1,110 @@
+{
+  "registered_partition": {
+    "energy": 0.6060372179728256,
+    "signed": {
+      "composition": 0.026226998854992762,
+      "state": -0.013594391821674184,
+      "mean": 0.2972599189129651,
+      "variability": 0.1332292853419482,
+      "dependence": 0.16291540668459376
+    },
+    "sources": {
+      "composition": 0.06688425509417145,
+      "state": 0.014831078865866541,
+      "mean": 0.329911926051741,
+      "variability": 0.14667414950443486,
+      "dependence": 0.17722157264408722
+    }
+  },
+  "interior_logratio_sensitivity": {
+    "energy": 0.6103538373963623,
+    "signed": {
+      "composition": 0.02611517533215644,
+      "state": -0.013435777386984362,
+      "mean": 0.29975167895294286,
+      "variability": 0.13405404841107846,
+      "dependence": 0.16386871208716897
+    },
+    "sources": {
+      "composition": 0.06698035046817541,
+      "state": 0.014227566298485027,
+      "mean": 0.33231006433703647,
+      "variability": 0.14743462488280695,
+      "dependence": 0.17809399486120644
+    }
+  },
+  "scale_floor_0.05": {
+    "energy": 0.6786039081532871,
+    "signed": {
+      "composition": 0.022096717722182076,
+      "state": -0.016535886353218458,
+      "mean": 0.2972599189129651,
+      "variability": 0.20672987071689564,
+      "dependence": 0.16905328715446277
+    },
+    "sources": {
+      "composition": 0.06743379832529131,
+      "state": 0.015112057313239533,
+      "mean": 0.329911926051741,
+      "variability": 0.22858659480078908,
+      "dependence": 0.18362058140960635
+    }
+  },
+  "scale_floor_0.2": {
+    "energy": 0.48103868791111026,
+    "signed": {
+      "composition": 0.03090277347383539,
+      "state": -0.009349592894079117,
+      "mean": 0.2972599189129651,
+      "variability": 0.03682577555101531,
+      "dependence": 0.1253998128673735
+    },
+    "sources": {
+      "composition": 0.06560661562117223,
+      "state": 0.01427070649463353,
+      "mean": 0.329911926051741,
+      "variability": 0.04020088595708748,
+      "dependence": 0.1381855836361251
+    }
+  },
+  "scale_floor_0.4": {
+    "energy": 0.36968136498524684,
+    "signed": {
+      "composition": 0.036228560821308445,
+      "state": -0.004363439899641459,
+      "mean": 0.2972599189129651,
+      "variability": 0.009206443887753827,
+      "dependence": 0.03134988126286077
+    },
+    "sources": {
+      "composition": 0.06469178160845863,
+      "state": 0.013742190904732707,
+      "mean": 0.329911926051741,
+      "variability": 0.01005022148927187,
+      "dependence": 0.03454695009033233
+    }
+  },
+  "alternate_partition": {
+    "energy": 0.49459696815743337,
+    "signed": {
+      "composition": 0.033034146352731955,
+      "state": -0.007738653751523154,
+      "mean": 0.2972599189129651,
+      "variability": 0.1332292853419482,
+      "dependence": 0.03881227130131122
+    },
+    "sources": {
+      "composition": 0.06608445984049377,
+      "state": 0.01434573374512718,
+      "mean": 0.329911926051741,
+      "variability": 0.14667414950443486,
+      "dependence": 0.038802221432379276
+    }
+  },
+  "correlation_geometry": {
+    "elementwise_fisher_min_eigenvalue": -0.11008667506212468,
+    "generalized_fisher_min_eigenvalue": 0.22152841871760412,
+    "cholesky_gene_order_max_difference": 0.5737758762136411,
+    "cholesky_min_eigenvalue": 0.09471213899305507
+  }
+}

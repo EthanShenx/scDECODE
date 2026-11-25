@@ -1,0 +1,60 @@
+{
+  "settings": {
+    "18 donors x 280 cells": {
+      "runs": 8,
+      "state_top_rank": 0,
+      "median_component_energy": {
+        "composition": 0.0005830711279874304,
+        "state": 0.0192761173442998,
+        "mean": 0.01701469834367885,
+        "variability": 0.027123008376816436,
+        "dependence": 0.0367321813664086
+      }
+    },
+    "18 donors x 1120 cells": {
+      "runs": 8,
+      "state_top_rank": 6,
+      "median_component_energy": {
+        "composition": 2.5472667645780986e-05,
+        "state": 0.020876032083939955,
+        "mean": 0.015845654524159397,
+        "variability": 0.01008379931490332,
+        "dependence": 0.01569934225369658
+      }
+    },
+    "36 donors x 280 cells": {
+      "runs": 8,
+      "state_top_rank": 4,
+      "median_component_energy": {
+        "composition": 7.189199596740301e-05,
+        "state": 0.017031672846332224,
+        "mean": 0.008860704362585008,
+        "variability": 0.015710582199212196,
+        "dependence": 0.015125764735199831
+      }
+    },
+    "36 donors x 1120 cells": {
+      "runs": 8,
+      "state_top_rank": 8,
+      "median_component_energy": {
+        "composition": 3.5574939223335995e-05,
+        "state": 0.022413489818963614,
+        "mean": 0.008574715938250136,
+        "variability": 0.004468218308666694,
+        "dependence": 0.005552548446776858
+      }
+    }
+  },
+  "seeds": [
+    296903425,
+    3369349648,
+    3666177167,
+    342577102,
+    1347039508,
+    2405454151,
+    1210592105,
+    37264247
+  ],
+  "wall_seconds": 7.85973154194653,
+  "peak_rss_mib": 377.34375
+}
