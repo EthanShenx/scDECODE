@@ -137,41 +137,6 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
     caption = if (any(d$marked)) "Highlights include saved selections and the largest species differences.")
 }
 
-sc_plot_overall_discordance <- function(tables, meta, opts) {
-  d <- sc_overall_data(tables, "scores", c("estimate"), list(
-    lower = NA_real_, upper = NA_real_, status = "", scale = "Squared discordance", comparison = "",
-    disease = "", model = "", cell_type = "", state = "", metric_id = ""
-  ))
-  d <- sc_overall_support(d)
-  d$label <- sc_overall_context(d, c("comparison", "disease", "model", "cell_type", "state"), "Overall")
-  d$label <- factor(d$label, levels = rev(unique(d$label)))
-  d$scale <- ifelse(is.na(d$scale) | !nzchar(d$scale), "Squared discordance", d$scale)
-  metrics <- unique(d$metric_id[!is.na(d$metric_id) & nzchar(d$metric_id)])
-  different_geometry <- length(metrics) > 1 || (length(metrics) == 1 && any(is.na(d$metric_id) | !nzchar(d$metric_id)))
-  d$geometry <- ifelse(is.na(d$metric_id) | !nzchar(d$metric_id), "Geometry not recorded", paste("Geometry", d$metric_id))
-  d$interval_low <- d$lower
-  d$interval_high <- d$upper
-  d$margin <- ave(ifelse(is.finite(d$estimate), d$estimate, NA_real_), d$scale, FUN = function(x) {
-    -0.035 * max(c(x[is.finite(x)], 1e-12))
-  })
-  unavailable <- d[!is.finite(d$estimate), , drop = FALSE]
-  available <- d[is.finite(d$estimate), , drop = FALSE]
-  interval <- d[d$interval, , drop = FALSE]
-  color <- sc_palette("Estimate", "score")[[1]]
-  p <- ggplot(d, aes(y = label, x = estimate)) +
-    geom_vline(xintercept = 0, colour = "grey75", linewidth = 0.35) +
-    geom_segment(data = interval, aes(x = interval_low, xend = interval_high, yend = label), colour = color, linewidth = 0.65) +
-    geom_point(data = available, aes(shape = display_support), colour = color, size = 2.8, stroke = 0.75) +
-    geom_point(data = unavailable, aes(x = margin, shape = display_support), colour = SC_NEUTRAL, size = 2.5, stroke = 0.7) +
-    scale_shape_manual(values = sc_overall_point_shapes, name = NULL) +
-    scale_x_continuous(expand = expansion(mult = c(0.05, 0.08))) +
-    labs(x = if (length(unique(d$scale)) == 1) sc_clean_text(d$scale[[1]]) else "Estimator units by panel", y = NULL) +
-    sc_overall_theme(opts)
-  p <- sc_overall_facets(p, d, c("scale", if (different_geometry) "geometry"), scales = "free")
-  sc_labels(p, opts, "Overall discordance",
-    caption = if (nrow(unavailable)) "\u00d7 Unavailable. Position has no magnitude.")
-}
-
 sc_overall_condition <- function(x) {
   value <- tolower(trimws(as.character(x)))
   out <- rep(NA_integer_, length(x))

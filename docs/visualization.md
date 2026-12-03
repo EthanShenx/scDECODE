@@ -45,9 +45,9 @@ for molecular response profiles. Other options include '--output', '--height',
 and '--statistic'. Dimensions are in inches. The DPI applies to raster export.
 Repeat '--format' for a single analysis exported to multiple devices.
 
-Composition defaults to cell-type shares. Use '--view state' for composition
-within a parent type, or '--view donor' for biological-unit profiles. An
-explicit state selector requests state-level rows. Use '--statistic shares'
+Cell composition shows captured cell-type fractions. Use `--view group` for
+group means or `--view donor` for individual biological units.
+Use '--statistic shares'
 for the forest plot when signed shares were reported. Interaction panels keep
 signed Shapley cross terms, signed factorial projections, and unsigned vector
 norms on distinct scales. Use '--view all-sources' on reporter reconstruction
@@ -86,20 +86,18 @@ order. Python writes bundles using 'scdecode.viz.write_plot_bundle()'.
 
 | Category | Plot data tables and quantities |
 |---|---|
-| Overall | 'responses' contains paired adjusted disease changes and molecular units. 'scores' contains the fitted squared metric and any interval. 'profiles' contains original and transported arm summaries and optional donor observations. |
+| Overall | 'responses' contains paired adjusted disease changes and molecular units. 'profiles' contains original and transported arm summaries and optional donor observations. |
 | Decomposition | 'sources' contains signed Shapley inner products, intervals and eligible shares. 'contextual_sources' partitions the same inner products by stored state coordinates. 'interactions' identifies the order, statistic, and participating sources. |
-| Landscape | 'embedding' contains already-projected coordinates from one frozen embedding. 'composition' stores donor and group fractions at the type or within-type state level. 'matching' carries status and an explicit link-width quantity. 'emergent' stores occupancy changes, intervals, and detection status. |
-| Attribution | 'attribution' and 'gene_free' account for owned and structural coordinates separately. 'profiles' also drives gene trajectories. 'network' contains evaluated edges with source-specific signed contributions. 'correlations' stores ordered within-module changes and unsupported cells. |
-| Panels | 'panel_coverage' distinguishes molecular and whole-contrast denominators and matched random quantiles. 'panel_pareto' contains measured held-out errors, sizes, and Python-computed Pareto flags. 'panel_membership' lists set memberships. 'stability' distinguishes resampling, reference choices, and independent cohorts. |
-| Robustness | 'references' stores source and total sensitivity in the frozen metric. 'reconstruction' accepts independently observed reporter coordinates with the corresponding panel and design-only predictions. 'support' distinguishes observing a state from identifying its molecular effect. |
+| Landscape | 'embedding' contains already-projected coordinates from one frozen embedding. 'composition' supplies cell-type fractions for biological replicates and group means. |
+| Attribution | 'attribution' and 'gene_free' account for owned and structural coordinates separately. 'network' contains evaluated edges with source-specific signed contributions. 'correlations' stores ordered within-module changes and unsupported cells. |
+| Panels | 'panel_pareto' contains panel sizes, retained molecular energy, held-out reporter error reduction, and Pareto flags. |
+| Robustness | 'reconstruction' supplies independent reporter measurements and predictions for both the gene panel and the design-only baseline. |
 
 Default views show whole-comparison attribution and a bounded selection of
 gene or molecular contexts. Abundance panels use captured proportions and retain
 the sample denominator. An embedding shows one comparison at a time, because
 separately fitted PC axes are distinct. Source partitions distinguish unsupported
-molecular estimates from zero-valued coordinates. State-matching link widths
-describe correspondence, and the gallery labels simulated and atlas results
-separately. Caption or table metadata states what was measured.
+molecular estimates from zero-valued coordinates. Caption or table metadata states what was measured.
 
 Showcase figures use the same sans-serif type hierarchy. Categorical palettes
 for up to five groups follow the colors below in order. Two-group plots

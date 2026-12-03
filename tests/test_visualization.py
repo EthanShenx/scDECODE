@@ -47,12 +47,17 @@ def _fake_r(monkeypatch):
     return requests
 
 
-def test_plot_list_has_23_types_in_six_categories_without_r(monkeypatch, capsys):
+def test_cli_lists_retained_plots_without_r(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["scdecode", "plot", "--list"])
     monkeypatch.setattr(viz.shutil, "which", lambda _: pytest.fail("listing queried R"))
     cli.main()
     rows = [line.split() for line in capsys.readouterr().out.strip().splitlines()]
-    assert len(rows) == len({name for _, name in rows}) == 23
+    assert {name for _, name in rows} == {
+        "disease-response-concordance", "baseline-calibration", "source-waterfall", "source-forest",
+        "cell-type-source-heatmap", "source-interaction-heatmap", "cell-state-embedding",
+        "cell-composition", "source-gene-heatmap", "top-discordance-genes", "dependency-network",
+        "correlation-response-heatmap", "attribution-reconstruction-pareto", "observed-reconstructed",
+    }
     assert {category for category, _ in rows} == set(viz.CATEGORIES)
 
 
@@ -120,10 +125,33 @@ def test_saved_fit_compatibility_never_refits_and_lists_missing_plots(tmp_path, 
     monkeypatch.setattr(estimate, "fit", never_called)
     monkeypatch.setattr(estimate, "bootstrap", never_called)
     monkeypatch.setattr(cli, "fit", never_called)
-    result = viz.plot(record, category="overall", output=tmp_path / "plots")
-    assert list(result.rendered) == ["overall-discordance"]
-    assert set(result.skipped) == {"disease-response-concordance", "baseline-calibration"}
-    assert requests[0]["jobs"][0]["data"]["scores"][0]["estimate"] == 0.375
+    result = viz.plot(record, category="decomposition", output=tmp_path / "plots")
+    assert set(result.rendered) == {"source-waterfall", "source-forest"}
+    assert set(result.skipped) == {"cell-type-source-heatmap", "source-interaction-heatmap"}
+    for job in requests[0]["jobs"]:
+        row, = job["data"]["sources"]
+        assert row["source"] == "composition"
+        assert row["estimate"] == 0.375
+        assert row["status"] == "insufficient_donors"
+
+
+def test_cell_composition_uses_type_rows_from_legacy_bundle(tmp_path, monkeypatch):
+    common = {"comparison": "A vs B", "species": "A", "condition": "Control",
+              "cell_type": "epithelial", "view": "donor", "donor": "D01"}
+    type_row = {**common, "level": "type", "state": "overall", "fraction": 0.4}
+    state_row = {**common, "level": "state", "state": "basal", "fraction": 0.8}
+    bundle = viz.write_plot_bundle(tmp_path / "plot-data.json", {"composition": [type_row, state_row]})
+    requests = _fake_r(monkeypatch)
+
+    with pytest.raises(ValueError, match="view"):
+        viz.plot(bundle, plot_type="cell-composition", view="state", output=tmp_path / "invalid")
+    viz.plot(bundle, plot_type="cell-composition", view="donor", output=tmp_path / "plots")
+    assert requests[0]["jobs"][0]["data"]["composition"] == [type_row]
+
+    viz.write_plot_bundle(bundle, {"composition": [state_row]})
+    result = viz.plot(bundle, category="landscape", output=tmp_path / "state-only")
+    assert "cell-composition" in result.skipped
+    assert not result.rendered
 
 
 def test_reconstruction_excludes_training_rows(tmp_path, monkeypatch):

@@ -24,31 +24,23 @@ class PlotSpec:
 
 PLOTS = {
     "disease-response-concordance": PlotSpec("overall", "responses", ("response_a", "response_b", "species_a", "species_b", "component", "gene"), 5.7, 4.9),
-    "overall-discordance": PlotSpec("overall", "scores", ("estimate", "scale"), 5.8, 2.8),
     "baseline-calibration": PlotSpec("overall", "profiles", ("gene", "species", "condition", "profile", "estimate", "scale"), 7.0, 4.65),
     "source-waterfall": PlotSpec("decomposition", "sources", ("source", "estimate"), 6.5, 3.7),
     "cell-type-source-heatmap": PlotSpec("decomposition", "contextual_sources", ("cell_type", "state", "source", "estimate", "status"), 6.6, 3.7),
     "source-interaction-heatmap": PlotSpec("decomposition", "interactions", ("source_a", "source_b", "terms", "order", "estimate", "statistic"), 7.4, 5.0),
     "source-forest": PlotSpec("decomposition", "sources", ("source", "estimate", "status"), 6.0, 3.15),
     "cell-state-embedding": PlotSpec("landscape", "embedding", ("x", "y", "species", "condition", "cell_type", "state", "status"), 7.4, 4.5),
-    "cell-composition": PlotSpec("landscape", "composition", ("species", "condition", "donor", "cell_type", "state", "fraction", "level", "view"), 7.2, 4.25),
-    "state-matching-sankey": PlotSpec("landscape", "matching", ("cell_type", "state_a", "state_b", "species_a", "species_b", "weight", "status", "weight_scale"), 7.2, 4.5),
-    "emergent-state": PlotSpec("landscape", "emergent", ("cell_type", "state", "species", "estimate", "status", "donors"), 6.8, 3.2),
+    "cell-composition": PlotSpec("landscape", "composition", ("species", "condition", "donor", "cell_type", "fraction", "level", "view"), 7.2, 4.25),
     "source-gene-heatmap": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 7.2, 5.0, ("gene_free",)),
     "top-discordance-genes": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 6.8, 5.1),
-    "gene-response-profile": PlotSpec("attribution", "profiles", ("gene", "species", "condition", "profile", "estimate", "scale"), 7.2, 4.6),
     "dependency-network": PlotSpec("attribution", "network", ("gene", "gene_b", "estimate", "magnitude", "module"), 6.4, 4.1, ("attribution",)),
     "correlation-response-heatmap": PlotSpec("attribution", "correlations", ("gene", "gene_b", "panel", "estimate", "status", "order_a", "order_b"), 7.6, 4.8),
-    "panel-size-coverage": PlotSpec("panels", "panel_coverage", ("size", "coverage", "source", "method"), 8.6, 5.4),
     "attribution-reconstruction-pareto": PlotSpec("panels", "panel_pareto", ("panel", "size", "coverage", "improvement", "kind", "pareto"), 6.2, 4.0),
-    "source-panel-upset": PlotSpec("panels", "panel_membership", ("source", "gene", "global"), 7.2, 4.65),
-    "gene-selection-stability": PlotSpec("panels", "stability", ("gene", "frequency", "basis"), 7.3, 5.2),
-    "reference-sensitivity": PlotSpec("robustness", "references", ("weight", "reference", "source", "value"), 7.0, 4.6),
     "observed-reconstructed": PlotSpec("robustness", "reconstruction", ("coordinate", "source", "observed", "reconstructed", "baseline", "panel", "independent"), 8.0, 4.25),
-    "support-missingness": PlotSpec("robustness", "support", ("cell_type", "state", "species", "condition", "donors", "status"), 7.6, 5.5),
 }
 
 CATEGORIES = tuple(dict.fromkeys(spec.category for spec in PLOTS.values()))
+PLOT_VIEWS = ("type", "group", "donor", "all-sources")
 
 
 class VisualizationError(RuntimeError):
@@ -161,17 +153,17 @@ def _filter(tables, filters, name):
     return result
 
 
-def _view(tables, filters, name):
+def _view(tables, filters):
     """Keep default figures legible while retaining all data in the analysis bundle."""
     context = filters["cell_type"] or filters["state"]
     for table, source in tables.items():
-        if table == "composition" and filters["state"]:
-            source = [row for row in source if row.get("level") == "state"]
+        if table == "composition":
+            source = [row for row in source if row.get("level") == "type"]
         series = {}
         for row in source:
             series.setdefault(row["comparison"], []).append(row)
-        if len(series) > 1 and (table == "embedding" or (table == "support" and not filters["comparison"])):
-            # Embeddings have separate axes. The default support matrix shows one comparison.
+        if len(series) > 1 and table == "embedding":
+            # Embeddings have separate axes.
             series = {next(iter(series)): next(iter(series.values()))}
         chosen = []
         for rows in series.values():
@@ -230,6 +222,8 @@ def plot(
         raise ValueError(f"Unknown plot type {plot_type}.")
     if category is not None and category not in CATEGORIES:
         raise ValueError(f"Unknown plot category {category}.")
+    if view and view not in PLOT_VIEWS:
+        raise ValueError(f"Unknown plot view {view!r}. Choose from {', '.join(PLOT_VIEWS)}.")
     if isinstance(formats, str):
         formats = (formats,)
     formats = tuple(dict.fromkeys(formats))
@@ -251,7 +245,7 @@ def plot(
     for name in choices:
         spec = PLOTS[name]
         all_tables = {key: available.get(key, []) for key in (spec.table, *spec.optional)}
-        selected = _view(_filter(all_tables, filters, name), filters, name)
+        selected = _view(_filter(all_tables, filters, name), filters)
         rows = selected[spec.table]
         if not rows:
             skipped[name] = f"No eligible saved rows in {spec.table} after filters."

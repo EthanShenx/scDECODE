@@ -146,11 +146,11 @@ def main():
     calibration = commands.add_parser("null-benchmark", help="run the mean-only Monte Carlo calibration check")
     calibration.add_argument("--runs", type=int, default=500)
     calibration.add_argument("--output", type=Path, required=True)
-    from .viz import CATEGORIES, PLOTS, SYSTEM_R, VisualizationError, plot
+    from .viz import CATEGORIES, PLOT_VIEWS, PLOTS, SYSTEM_R, VisualizationError, plot
 
     graphics = commands.add_parser("plot", help="render saved results with system R")
     selection = graphics.add_mutually_exclusive_group(required=True)
-    selection.add_argument("--list", action="store_true", help="list the 23 figure types")
+    selection.add_argument("--list", action="store_true", help="list available figure types")
     selection.add_argument("--type", dest="plot_type", choices=PLOTS)
     selection.add_argument("--category", choices=CATEGORIES)
     selection.add_argument("--all", dest="all_plots", action="store_true")
@@ -159,8 +159,10 @@ def main():
     graphics.add_argument("--format", dest="formats", action="append", choices=("pdf", "svg", "png"))
     for name in ("cell-type", "state", "source", "gene", "module", "comparison"):
         graphics.add_argument("--" + name, action="append", default=[])
-    for name in ("title", "subtitle", "caption", "x-label", "y-label", "view", "statistic"):
+    for name in ("title", "subtitle", "caption", "x-label", "y-label", "statistic"):
         graphics.add_argument("--" + name)
+    graphics.add_argument("--view", choices=PLOT_VIEWS,
+                          help="use type, group, or donor for cell composition, or all-sources for reporter reconstruction")
     graphics.add_argument("--width", type=float)
     graphics.add_argument("--height", type=float)
     graphics.add_argument("--dpi", type=int, default=300)

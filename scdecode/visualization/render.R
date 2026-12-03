@@ -87,7 +87,7 @@ make_gallery <- function(path, jobs, failed, skipped, meta) {
     value
   }
   link <- function(path, label) sprintf('<a href="%s">%s</a>', esc(path), esc(label))
-  sections <- c(overall = "Overall discordance", decomposition = "Source decomposition",
+  sections <- c(overall = "Disease response", decomposition = "Source decomposition",
                 landscape = "Cellular landscape", attribution = "Gene attribution",
                 panels = "Minimal gene panels", robustness = "Statistical robustness")
   states <- lapply(unique(vapply(jobs, function(job) job$category, "")), function(category) {
