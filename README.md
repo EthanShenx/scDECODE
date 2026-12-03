@@ -39,7 +39,7 @@ scdecode plot --results results/ --all --format pdf --format svg
 scdecode plot --results results/ --type source-gene-heatmap --cell-type keratinocyte --top-genes 15
 ```
 
-The R backend renders 23 plot types and generates a browsable report. The
+The R backend renders 14 plot types and generates a browsable report. The
 [visualization guide](docs/visualization.md) documents the CLI, Python API,
 R dependencies, and plotting data contract. The rendered report is available
 locally at `results/figures-r/index.html`.
@@ -89,7 +89,7 @@ the same options in a JSON `analysis` object along with `species`, a
 
 How closely does the mouse skin response to imiquimod resemble the response in human lesional psoriasis? scDECODE compared lesional and healthy human skin (GSE162183, three donors per arm) with imiquimod-treated and sham mouse skin (GSE165021, two independent pools per arm). At the balanced control reference, differences in captured cell-type composition accounted for 4.687 of the 8.375 total squared discordance. The small number of independent units makes these estimates descriptive. [Cohort details](docs/research.md#psoriasis-feasibility-cohort)
 
-All 23 PNGs below come from the same final fit. The built-in `scdecode plot --all` command rendered 21 plot types. Two additional views of cell composition show individual replicates and state proportions within each cell type. The two reporter-reconstruction plots in the catalog require held-out reporter measurements, which were unavailable for this cohort.
+The 13 PNGs below come from the same final fit. This cohort supports 12 of the 14 built-in plot types. The cell composition plot is shown twice, with one bar per group (`--view group`) and one per biological replicate (`--view donor`). The two reporter plots require independent held-out measurements that this cohort lacks.
 
 ### Disease response and source contributions
 
@@ -97,29 +97,37 @@ All 23 PNGs below come from the same final fit. The built-in `scdecode plot --al
 
 ![Human and mouse disease-response concordance](docs/gallery/psoriasis/figures/overall/disease-response-concordance.png)
 
-**Overall psoriasis discordance at the balanced reference**
-
-![Overall psoriasis discordance at the balanced reference](docs/gallery/psoriasis/figures/overall/overall-discordance.png)
+The upper-left IL1B point shows opposite myeloid responses relative to each species’ controls, with mean normalized expression falling in human lesions (−0.57) and rising in imiquimod-treated mice (+1.54).
 
 **Baseline expression calibration by species**
 
 ![Baseline expression calibration by species](docs/gallery/psoriasis/figures/overall/baseline-calibration.png)
 
+After both species are aligned to the same control baseline, S100A8 expression in differentiated-like keratinocytes still rises more in human lesions (+6.77) than in imiquimod-treated mice (+5.51).
+
 **How the five sources add to psoriasis discordance**
 
 ![How the five sources add to psoriasis discordance](docs/gallery/psoriasis/figures/decomposition/source-waterfall.png)
+
+The steps sum to 8.375 units of squared discordance, with differences in captured cell-type composition accounting for 4.687 units, or 56% of the total.
 
 **Signed source estimates at the balanced reference**
 
 ![Signed source estimates at the balanced reference](docs/gallery/psoriasis/figures/decomposition/source-forest.png)
 
+The points for variability (1.47) and mean expression (1.43) nearly coincide, while the dependence contribution is smaller (0.054) on the same scale.
+
 **Source contributions by cell type and state**
 
 ![Source contributions by cell type and state](docs/gallery/psoriasis/figures/decomposition/cell-type-source-heatmap.png)
 
+The keratinocyte row contributes 3.80 of the 4.69 units in the cell-type composition column, locating most of this difference in one captured lineage.
+
 **Pairwise and higher-order source interactions**
 
 ![Pairwise and higher-order source interactions](docs/gallery/psoriasis/figures/decomposition/source-interaction-heatmap.png)
+
+The interaction between cell-type composition and state occupancy reinforces the overall contrast (+0.41), while the interaction between composition and mean expression partly offsets it (−0.10).
 
 ### Cells, states and biological replicates
 
@@ -127,64 +135,42 @@ All 23 PNGs below come from the same final fit. The built-in `scdecode plot --al
 
 ![Cell states in the human and mouse skin samples](docs/gallery/psoriasis/figures/landscape/cell-state-embedding.png)
 
+Both species have cells labeled as basal-like and differentiated-like keratinocytes, while the hair-follicle label appears only among the captured mouse cells.
+
 **Captured cell-type composition by species and condition**
 
 ![Captured cell-type composition by species and condition](docs/gallery/psoriasis/figures/landscape/cell-composition.png)
+
+The mean captured keratinocyte fraction falls from 38.7% in sham skin to 11.3% after imiquimod in mice, compared with a smaller shift from 34.9% in healthy skin to 31.5% in human lesions.
 
 **Captured cell-type composition by biological replicate**
 
 ![Captured cell-type composition by biological replicate](docs/gallery/psoriasis/replicate-composition/landscape/cell-composition.png)
 
-**State proportions within each captured cell type**
+Keratinocytes account for 13.0% to 49.8% of the captured cells across the three human lesion donors, showing how much individual samples vary around the group mean.
 
-![State proportions within each captured cell type](docs/gallery/psoriasis/within-type-composition/landscape/cell-composition.png)
-
-**Prespecified state labels shared across species**
-
-![Prespecified state labels shared across species](docs/gallery/psoriasis/figures/landscape/state-matching-sankey.png)
-
-**Bounds on unresolved state occupancy**
-
-![Bounds on unresolved state occupancy](docs/gallery/psoriasis/figures/landscape/emergent-state.png)
-
-**Biological replicate support by cell type and state**
-
-![Biological replicate support by cell type and state](docs/gallery/psoriasis/figures/robustness/support-missingness.png)
-
-### Genes, panels and reference sensitivity
+### Gene attribution and coexpression
 
 **Psoriasis gene attribution by source**
 
 ![Psoriasis gene attribution by source](docs/gallery/psoriasis/figures/attribution/source-gene-heatmap.png)
 
+Reading across the source columns shows that captured cell-type composition makes the largest contribution for S100A8 (0.54), while mean expression contributes most for LCN2 (0.53).
+
 **Genes with the largest contributions to psoriasis discordance**
 
 ![Genes with the largest contributions to psoriasis discordance](docs/gallery/psoriasis/figures/attribution/top-discordance-genes.png)
 
-**Gene expression profiles across biological replicates**
-
-![Gene expression profiles across biological replicates](docs/gallery/psoriasis/figures/attribution/gene-response-profile.png)
+Among the 38 orthologs analyzed, S100A8 (0.99), PDGFRA (0.77), and LCN2 (0.71) account for the largest individual contributions to squared discordance.
 
 **Changes in within-state gene correlations**
 
 ![Changes in within-state gene correlations](docs/gallery/psoriasis/figures/attribution/correlation-response-heatmap.png)
 
+In differentiated-like keratinocytes, the IL36G–LCN2 correlation rises by 0.34 in human lesions and falls by 0.03 in treated mice relative to controls, giving a human-minus-mouse difference of 0.37.
+
 **Gene pairs contributing to dependence discordance**
 
 ![Gene pairs contributing to dependence discordance](docs/gallery/psoriasis/figures/attribution/dependency-network.png)
 
-**Psoriasis discordance covered as panel size increases**
-
-![Psoriasis discordance covered as panel size increases](docs/gallery/psoriasis/figures/panels/panel-size-coverage.png)
-
-**Genes shared across source-specific and global panels**
-
-![Genes shared across source-specific and global panels](docs/gallery/psoriasis/figures/panels/source-panel-upset.png)
-
-**Gene selection across shared control references**
-
-![Gene selection across shared control references](docs/gallery/psoriasis/figures/panels/gene-selection-stability.png)
-
-**Psoriasis discordance across shared control references**
-
-![Psoriasis discordance across shared control references](docs/gallery/psoriasis/figures/robustness/reference-sensitivity.png)
+The thickest edge in fibroblast module 1 links KRT16 and KRT17, the pair with the largest difference in coexpression response shown in this network.
