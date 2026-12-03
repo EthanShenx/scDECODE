@@ -9,7 +9,7 @@ The Python package accepts count-like AnnData matrices and an explicit one-to-on
 ortholog registry. The biological unit is the donor or animal, plus any
 independently processed pool whose constituent animals cannot be resolved.
 
-[View all output figures](#output-gallery)
+[View the scSAID psoriasis case study](#scsaid-psoriasis-case-study)
 
 ## Reproduce the experiments
 
@@ -85,35 +85,13 @@ the same options in a JSON `analysis` object along with `species`, a
 
 [Methods and limitations](docs/methods.md) · [Reproducibility and data](docs/research.md)
 
-## Output gallery
+## scSAID psoriasis case study
 
-[Synthetic example](#synthetic-example) · [scSAID psoriasis cohort](#scsaid-psoriasis-cohort) · [Research and validation figures](#research-and-validation-figures)
+How closely does the mouse skin response to imiquimod resemble the response in human lesional psoriasis? scDECODE compared lesional and healthy human skin (GSE162183, three donors per arm) with imiquimod-treated and sham mouse skin (GSE165021, two independent pools per arm). At the balanced control reference, differences in captured cell-type composition accounted for 4.687 of the 8.375 total squared discordance. The small number of independent units makes these estimates descriptive. [Cohort details](docs/research.md#psoriasis-feasibility-cohort)
 
-### Synthetic example
+All 23 PNGs below come from the same final fit. The built-in `scdecode plot --all` command rendered 21 plot types. Two additional views of cell composition show individual replicates and state proportions within each cell type. The two reporter-reconstruction plots in the catalog require held-out reporter measurements, which were unavailable for this cohort.
 
-In this simulation, disease changes the captured epithelial fraction and basal epithelial expression of `response_1` differently in the two species. The four panels trace those changes from the overall response to individual genes.
-
-**Disease responses in Species A and Species B**
-
-![Disease responses in Species A and Species B](docs/gallery/demo/disease-response-concordance.png)
-
-**Contribution of each source to synthetic discordance**
-
-![Contribution of each source to synthetic discordance](docs/gallery/demo/source-waterfall.png)
-
-**Synthetic gene contributions by source**
-
-![Synthetic gene contributions by source](docs/gallery/demo/source-gene-heatmap.png)
-
-**Synthetic discordance across five shared control references**
-
-![Synthetic discordance across five shared control references](docs/gallery/demo/reference-sensitivity.png)
-
-### scSAID psoriasis cohort
-
-The human comparison includes three donors per arm (lesional psoriasis and healthy skin). The mouse comparison includes two pools per arm (imiquimod and untreated sham skin). The small number of independent units limits these figures to descriptive estimates. [Cohort details](docs/research.md#psoriasis-feasibility-cohort)
-
-#### Disease response and source contributions
+### Disease response and source contributions
 
 **Human and mouse disease-response concordance**
 
@@ -143,7 +121,7 @@ The human comparison includes three donors per arm (lesional psoriasis and healt
 
 ![Pairwise and higher-order source interactions](docs/gallery/psoriasis/figures/decomposition/source-interaction-heatmap.png)
 
-#### Cells, states and biological replicates
+### Cells, states and biological replicates
 
 **Cell states in the human and mouse skin samples**
 
@@ -173,7 +151,7 @@ The human comparison includes three donors per arm (lesional psoriasis and healt
 
 ![Biological replicate support by cell type and state](docs/gallery/psoriasis/figures/robustness/support-missingness.png)
 
-#### Genes, panels and reference sensitivity
+### Genes, panels and reference sensitivity
 
 **Psoriasis gene attribution by source**
 
@@ -210,63 +188,3 @@ The human comparison includes three donors per arm (lesional psoriasis and healt
 **Psoriasis discordance across shared control references**
 
 ![Psoriasis discordance across shared control references](docs/gallery/psoriasis/figures/robustness/reference-sensitivity.png)
-
-### Research and validation figures
-
-The research report combines the atlas feasibility fit with state-emergence and held-out reporter simulations. Figures shared with the psoriasis cohort appear above. [Experiment designs and results](docs/research.md)
-
-#### Calibration and feasibility
-
-**False-positive rate and interval coverage by donor count**
-
-![False-positive rate and interval coverage by donor count](docs/gallery/experiments/calibration.png)
-
-**Held-out molecular energy and reporter error reduction for three panel designs**
-
-![Held-out molecular energy and reporter error reduction for three panel designs](docs/gallery/experiments/gene_panel_tradeoff.png)
-
-**Psoriasis source contributions and sensitivity to the human control weight**
-
-![Psoriasis source contributions and sensitivity to the human control weight](docs/gallery/experiments/psoriasis_feasibility.png)
-
-**Monte Carlo calibration under two null scenarios**
-
-![Monte Carlo calibration under two null scenarios](docs/gallery/research/robustness/null-calibration.png)
-
-**Overall discordance in the atlas feasibility analysis**
-
-![Overall discordance in the atlas feasibility analysis](docs/gallery/research/overall/overall-discordance.png)
-
-**Genes ranked by discordance in the atlas feasibility analysis**
-
-![Genes ranked by discordance in the atlas feasibility analysis](docs/gallery/research/attribution/top-discordance-genes.png)
-
-**Biological replicate support in the research report**
-
-![Biological replicate support in the research report](docs/gallery/research/robustness/support-missingness.png)
-
-#### State matching and gene-panel validation
-
-**Cross-species state matching in the emergence simulation**
-
-![Cross-species state matching in the emergence simulation](docs/gallery/research/landscape/state-matching-sankey.png)
-
-**Disease-associated occupancy of emergent and unmatched simulated states**
-
-![Disease-associated occupancy of emergent and unmatched simulated states](docs/gallery/research/landscape/emergent-state.png)
-
-**Panel size and coverage in the atlas and reporter simulation**
-
-![Panel size and coverage in the atlas and reporter simulation](docs/gallery/research/panels/panel-size-coverage.png)
-
-**Gene selection across control references and donor resamples**
-
-![Gene selection across control references and donor resamples](docs/gallery/research/panels/gene-selection-stability.png)
-
-**Direct molecular coverage versus held-out reporter error reduction**
-
-![Direct molecular coverage versus held-out reporter error reduction](docs/gallery/research/panels/attribution-reconstruction-pareto.png)
-
-**Observed and predicted held-out reporter coordinates**
-
-![Observed and predicted held-out reporter coordinates](docs/gallery/research/robustness/observed-reconstructed.png)
