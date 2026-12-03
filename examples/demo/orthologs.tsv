@@ -1,0 +1,9 @@
+ortholog_id	Species A	Species B
+response_1	a_response_1	b_response_1
+response_2	a_response_2	b_response_2
+epithelial_marker	a_epithelial_marker	b_epithelial_marker
+immune_marker	a_immune_marker	b_immune_marker
+state_marker	a_state_marker	b_state_marker
+stability_marker	a_stability_marker	b_stability_marker
+reference_1	a_reference_1	b_reference_1
+reference_2	a_reference_2	b_reference_2

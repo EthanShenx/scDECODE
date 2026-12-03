@@ -1,0 +1,56 @@
+{
+  "comparison": "Synthetic disease response",
+  "species": [
+    "Species A",
+    "Species B"
+  ],
+  "datasets": {
+    "Species A": "species-a.h5ad",
+    "Species B": "species-b.h5ad"
+  },
+  "orthologs": "orthologs.tsv",
+  "analysis": {
+    "molecular_genes": [
+      "response_1",
+      "response_2",
+      "epithelial_marker",
+      "immune_marker",
+      "state_marker",
+      "stability_marker"
+    ],
+    "normalization_genes": [
+      "reference_1",
+      "reference_2"
+    ],
+    "modules": [
+      [
+        "response_1",
+        "response_2"
+      ],
+      [
+        "epithelial_marker",
+        "immune_marker"
+      ],
+      [
+        "state_marker",
+        "stability_marker"
+      ]
+    ],
+    "state_levels": {
+      "Epithelial": [
+        "Basal",
+        "Activated"
+      ],
+      "Immune": [
+        "Resting",
+        "Activated"
+      ]
+    },
+    "min_donors": 8,
+    "summary_options": {
+      "min_cells": 8
+    }
+  },
+  "bootstrap_draws": 99,
+  "bootstrap_seed": 1729
+}

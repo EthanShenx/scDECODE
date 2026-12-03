@@ -50,6 +50,11 @@ unsigned magnitudes. [Palette options and defaults](docs/visualization.md#choose
 
 ## Analyze two AnnData objects
 
+The notebook takes two annotated H5AD files and an ortholog TSV through
+input checks, model fitting, and the built-in figure gallery. It includes a
+runnable synthetic example and one settings cell for your own inputs.
+[H5AD-to-figures notebook](tutorials/getting-started.ipynb)
+
 ```python
 import pandas as pd
 from anndata import read_h5ad
