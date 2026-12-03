@@ -8,17 +8,13 @@ import plotnine as pn
 from mizani.breaks import breaks_extended
 from mizani.labels import label_percent
 
-from .theme import NEUTRAL, labels, theme_scdecode
+from .theme import NEUTRAL, SOURCE_LABELS, labels, theme_scdecode
 
 
 _PANEL = {
     "faithful": "Attribution only", "reconstruction": "Reconstruction only", "joint": "Joint candidate",
 }
-_SOURCE = {
-    "overall": "Overall", "total": "Overall", "global": "Global panel", "composition": "Cell type",
-    "state": "Cell state", "mean": "Mean expression", "variability": "Marginal variability",
-    "dependence": "Gene dependence",
-}
+_SOURCE = {**SOURCE_LABELS, "total": "Overall", "global": "Global panel"}
 
 
 def _translated(values, lookup):

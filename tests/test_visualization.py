@@ -303,3 +303,30 @@ def test_default_python_exports_without_r(tmp_path, monkeypatch):
     assert "source-waterfall.svg" in result.gallery.read_text()
     with pytest.raises(viz.VisualizationError, match="Unknown RColorBrewer palette"):
         viz.plot(bundle, plot_type="source-waterfall", palette="InvalidPalette")
+
+
+def test_python_source_axes_spell_out_the_same_names(tmp_path):
+    names = {
+        "composition": "Cell-type composition",
+        "state": "State occupancy",
+        "mean": "Mean expression",
+        "variability": "Marginal variability",
+        "dependence": "Within-state dependence",
+    }
+    rows = [{"comparison": "Example", "source": source, "estimate": i, "status": "point_estimate"}
+            for i, source in enumerate(names, start=1)]
+    sources = list(names)
+    pairs = [{"comparison": "Example", "source_a": first, "source_b": second,
+              "order": 2, "estimate": .1, "statistic": "Factorial projection on total"}
+             for first, second in zip(sources, sources[1:] + sources[:1])]
+    bundle = viz.write_plot_bundle(tmp_path / "plot-data.json", {
+        "sources": rows,
+        "contextual_sources": [{**row, "cell_type": "T cell", "state": "overall"} for row in rows],
+        "interactions": pairs,
+        "attribution": [{**row, "gene": "G1"} for row in rows],
+    })
+    result = viz.plot(bundle, all_plots=True, formats=("svg",), dpi=100)
+    for name in ("source-waterfall", "cell-type-source-heatmap", "source-interaction-heatmap", "source-gene-heatmap"):
+        plot, = result.rendered[name]
+        text = " ".join(" ".join(ElementTree.parse(plot).getroot().itertext()).split())
+        assert all(label in text for label in names.values()), name

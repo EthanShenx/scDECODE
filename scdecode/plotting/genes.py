@@ -13,12 +13,10 @@ from matplotlib.transforms import ScaledTranslation
 from mizani.labels import label_number
 
 from .cells import context, display_label
-from .theme import brewer_gradient, labels, theme_scdecode, NEUTRAL, SOURCES
+from .theme import (NEUTRAL, SOURCES, SOURCE_LABELS, brewer_gradient, labels,
+                    source_label, source_tick_label, theme_scdecode)
 
 
-_SOURCE_LABELS = dict(zip(SOURCES, ("Cell type", "Cell state", "Mean expression", "Variability", "Dependence")))
-_SOURCE_LABELS["overall"] = "Overall"
-_SHORT_SOURCES = dict(zip(_SOURCE_LABELS.values(), ("Type", "State", "Mean", "Var.", "Dep.", "Overall")))
 _MEMBERSHIP = {"Other": "o", "Selected panel": "D"}
 
 
@@ -130,8 +128,8 @@ def sc_plot_source_gene_heatmap(tables, meta, opts):
             data = pd.concat([data, occupancy[columns]], ignore_index=True)
             gene_order.insert(0, "Occupancy")
     data["gene"] = pd.Categorical(data["gene"], gene_order, ordered=True)
-    data["source"] = data["source"].replace(_SOURCE_LABELS)
-    source_order = [label for label in _SOURCE_LABELS.values() if label in set(data["source"])]
+    data["source"] = data["source"].map(source_label)
+    source_order = [label for label in SOURCE_LABELS.values() if label in set(data["source"])]
     source_order = list(dict.fromkeys([*source_order, *data["source"]]))
     data["source"] = pd.Categorical(data["source"], source_order, ordered=True)
     data["coordinate"] = pd.Categorical(data["coordinate"], ["Gene attribution", "Gene-free"], ordered=True)
@@ -143,13 +141,14 @@ def sc_plot_source_gene_heatmap(tables, meta, opts):
     ylabels = _gene_ticks(opts, gene_height, .25 * opts.get("width", 5) * 72)
     sources_span = opts.get("width", 5) * 72 - size * 11 - min(
         .25 * opts.get("width", 5) * 72, max(_text_width(g, size) for g in gene_order))
-    longest_source = max(_text_width(_SHORT_SOURCES.get(label, label), size) for label in source_order)
-    angle = 90 if longest_source + 4 > sources_span / len(source_order) else 0
+    widths = [max(_text_width(line, size) for line in source_tick_label(label).splitlines()) for label in source_order]
+    adjacent = max(((left + right) / 2 for left, right in zip(widths, widths[1:])), default=0)
+    angle = 90 if adjacent + 3 > sources_span / len(source_order) else 0
     p = (pn.ggplot(data, pn.aes("source", "gene", fill="estimate"))
          + pn.geom_tile(color="white", size=.31)
          + pn.geom_point(data=data[data["selected"]], color="#1A292F", fill="white", shape="o", size=1.93, stroke=.25)
          + _gradient(data["estimate"], meta, "Signed\ncontribution", compact=True)
-         + pn.scale_x_discrete(labels=lambda xs: [_SHORT_SOURCES.get(x, x) for x in xs])
+         + pn.scale_x_discrete(labels=lambda xs: [source_tick_label(x) for x in xs])
          + pn.scale_y_discrete(labels=ylabels)
          + theme_scdecode(opts)
          + pn.theme(panel_grid_major=pn.element_blank(),
@@ -206,7 +205,7 @@ def sc_plot_top_discordance_genes(tables, meta, opts):
                 .drop_duplicates(["context", "gene"]).set_index(["context", "gene"])["source"])
     keys = pd.MultiIndex.from_frame(data[["context", "gene"]])
     data["dominant"] = np.where(data["source"] == "overall", dominant.reindex(keys).to_numpy(), data["source"])
-    data["source_display"] = data["source"].replace(_SOURCE_LABELS)
+    data["source_display"] = data["source"].map(source_label)
     data["context"] = context(data, ["context", "source_display"])
     data["selected"] = np.where(_selected(data), "Selected panel", "Other")
     p = (pn.ggplot(data, pn.aes(y="gene"))
@@ -228,19 +227,29 @@ def sc_plot_top_discordance_genes(tables, meta, opts):
     size = opts.get("base_size", 11)
     panel_height = (opts.get("height", 5.1) * 72 - size * (11 if has_membership else 8)) / data["context"].nunique()
     label_width = opts.get("width", 5) * 72 * .27
-    ylabels = _gene_ticks(opts, panel_height, label_width)
-    p += pn.scale_y_discrete(labels=ylabels)
     p += pn.theme(legend_position="bottom", legend_title_position="top", legend_key_height=size)
     markers = data[data["dominant"].notna()]
     if not markers.empty:
         colors = meta.colors("source", markers["dominant"])
         p += _SourceSwatch(pn.aes(y="gene", x=-np.inf, fill="dominant"), data=markers,
                            inherit_aes=False, shape="s", size=2.7, color="black", stroke=.25, base_size=size)
-        cols = min(len(colors), max(1, int(opts.get("width", 5) * 72 / (size * 10))))
+        entry_width = max(_text_width(source_label(key), size) for key in colors) + size * 2.5
+        legend_width = opts.get("width", 5) * 72 - size * 6
+        cols = min(len(colors), max(1, int(legend_width / entry_width)))
+        legend_formatter = source_label
+        if np.ceil(len(colors) / cols) > 2:
+            legend_formatter = source_tick_label
+            entry_width = max(_text_width(line, size) for key in colors
+                              for line in legend_formatter(key).splitlines()) + size * 2.5
+            cols = min(len(colors), max(1, int(legend_width / entry_width)))
+        lines = max(len(legend_formatter(key).splitlines()) for key in colors)
+        extra_lines = np.ceil(len(colors) / cols) * lines - 1
+        panel_height -= extra_lines * 1.35 * size / data["context"].nunique()
         p += pn.scale_fill_manual(guide=pn.guide_legend(position="bottom", ncol=cols, byrow=True),
                                   name="Largest source", values=list(colors.values()), breaks=list(colors),
-                                  labels=lambda xs: [_SOURCE_LABELS.get(x, x) for x in xs])
+                                  labels=lambda xs: [legend_formatter(x) for x in xs])
         p += pn.theme(plot_margin_left=25 / (72 * opts.get("width", 5)))
+    p += pn.scale_y_discrete(labels=_gene_ticks(opts, panel_height, label_width))
     if data["context"].nunique() > 1:
         p += pn.facet_wrap("context", ncol=1, scales="free_y")
     return labels(p + pn.labs(x="Contribution to squared discordance", y=""), opts, "Top discordance genes")
@@ -256,7 +265,7 @@ def _molecular_context(data, *, source=False):
         fields.remove("state_display")
     fields.append("module")
     if source and "source" in data and data["source"].nunique() > 1:
-        data["source_display"] = data["source"].replace(_SOURCE_LABELS)
+        data["source_display"] = data["source"].map(source_label)
         fields.append("source_display")
     if data["comparison"].nunique() > 1:
         fields.append("comparison")

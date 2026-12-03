@@ -1,13 +1,9 @@
 # Direct attribution and reporter-independent molecular displays.
 
-CG_SOURCES <- c(composition = "Cell type", state = "Cell state", mean = "Mean expression",
-                variability = "Variability", dependence = "Dependence", overall = "Overall")
+CG_SOURCES <- c(SC_SOURCE_LABELS, overall = "Overall")
 
 cg_source_label <- function(values) {
-  values <- as.character(values)
-  label <- unname(CG_SOURCES[values])
-  label[is.na(label)] <- values[is.na(label)]
-  label
+  sc_source_label(values, CG_SOURCES)
 }
 
 cg_gradient <- function(values, aesthetic = c("fill", "colour"), name, compact = FALSE, opts = list()) {
@@ -78,14 +74,9 @@ sc_plot_source_gene_heatmap <- function(tables, meta, opts) {
     ggplot2::geom_point(data = data[data$selected, , drop = FALSE], color = "#1A292F",
                         size = 1.6, shape = 21, stroke = .32, fill = "white") +
     cg_gradient(data$estimate, name = "Signed\ncontribution", compact = TRUE, opts = opts) +
-    ggplot2::scale_x_discrete(labels = function(x) {
-      short <- c("Cell type" = "Type", "Cell state" = "State", "Mean expression" = "Mean",
-                 "Variability" = "Var.", "Dependence" = "Dep.")
-      ifelse(x %in% names(short), short[x], x)
-    }) +
+    ggplot2::scale_x_discrete(labels = sc_source_axis_labels, guide = ggplot2::guide_axis(n.dodge = 2)) +
     cg_theme(opts) +
-    ggplot2::theme(panel.grid.major = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank(),
-                   axis.text.x = ggplot2::element_text(angle = 25, hjust = 1),
+    ggplot2::theme(panel.grid.major = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank(),
                    strip.text.y.right = ggplot2::element_text(angle = -90, hjust = .5, vjust = .5))
   high_card <- length(unique(data$context)) > 1L
   if (high_card || length(unique(as.character(data$coordinate))) > 1L) {

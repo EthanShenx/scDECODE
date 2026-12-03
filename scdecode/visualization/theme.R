@@ -1,6 +1,22 @@
 SC_NEUTRAL <- "#B8BEC4"
 SC_INK <- "#222B31"
-SC_SOURCES <- c("composition", "state", "mean", "variability", "dependence")
+SC_SOURCE_LABELS <- c(
+  composition = "Cell-type composition", state = "State occupancy", mean = "Mean expression",
+  variability = "Marginal variability", dependence = "Within-state dependence"
+)
+SC_SOURCES <- names(SC_SOURCE_LABELS)
+
+sc_source_label <- function(values, labels = SC_SOURCE_LABELS) {
+  values <- as.character(values)
+  display <- unname(labels[tolower(values)])
+  display[is.na(display)] <- values[is.na(display)]
+  display
+}
+
+sc_source_axis_labels <- function(values) {
+  vapply(values, function(label) paste(strwrap(label, width = 14), collapse = "\n"), character(1))
+}
+
 sc_clean_text <- function(value) gsub("[[:space:]]*\u00b7[[:space:]]*", ", ", value)
 
 sc_text_size <- function(opts) {

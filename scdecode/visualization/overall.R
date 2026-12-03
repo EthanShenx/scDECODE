@@ -1,15 +1,6 @@
 # Overall discordance and decomposition panels. Values and uncertainty are
 # supplied by the versioned Python plotting tables.
 
-SC_OVERALL_SOURCE_LABELS <- c(
-  composition = "Cell type", state = "Cell state", mean = "Mean expression",
-  variability = "Variability", dependence = "Dependence"
-)
-SC_OVERALL_SOURCE_SHORT <- c(
-  composition = "Type", state = "State", mean = "Mean",
-  variability = "Var.", dependence = "Dep."
-)
-
 sc_overall_data <- function(tables, name, required, optional = list()) {
   d <- tables[[name]]
   if (is.null(d) || !nrow(d)) stop("No rows available in plotting table ", name, call. = FALSE)
@@ -30,14 +21,12 @@ sc_overall_facets <- function(p, d, fields, scales = "fixed", ncol = NULL) {
 }
 
 sc_overall_source <- function(x) {
-  value <- unname(SC_OVERALL_SOURCE_LABELS[as.character(x)])
-  value[is.na(value)] <- as.character(x)[is.na(value)]
-  sc_clean_text(value)
+  sc_clean_text(sc_source_label(x))
 }
 
 sc_overall_source_levels <- function(x) {
   x <- unique(as.character(x))
-  c(intersect(names(SC_OVERALL_SOURCE_LABELS), x), setdiff(x, names(SC_OVERALL_SOURCE_LABELS)))
+  c(intersect(SC_SOURCES, x), setdiff(x, SC_SOURCES))
 }
 
 sc_overall_missing <- function(status) {
@@ -233,7 +222,7 @@ sc_plot_source_waterfall <- function(tables, meta, opts) {
     rows <- rows[order(match(rows$source, src)), , drop = FALSE]
     known <- is.finite(rows$estimate)
     running <- cumsum(ifelse(known, rows$estimate, 0))
-    full <- all(known) && setequal(rows$source, names(SC_OVERALL_SOURCE_LABELS))
+    full <- all(known) && setequal(rows$source, SC_SOURCES)
     rows$step <- sc_overall_source(rows$source)
     rows$from <- c(0, head(running, -1))
     rows$to <- running
@@ -315,14 +304,12 @@ sc_plot_cell_type_source_heatmap <- function(tables, meta, opts) {
   d$state_level <- ifelse(is.na(d$state) | d$state %in% c("", "overall", "all"), "Cell type", "Cell state")
   d$context <- factor(d$context, levels = rev(unique(d$context)))
   keys <- sc_overall_source_levels(d$source)
-  source_labels <- vapply(sc_overall_source(keys), function(label) {
-    paste(strwrap(label, width = 12), collapse = "\n")
-  }, character(1))
-  d$source <- factor(d$source, levels = keys, labels = source_labels)
+  d$source <- factor(d$source, levels = keys, labels = sc_overall_source(keys))
   limit <- sc_overall_symmetric(d$estimate)
   d$text <- ifelse(is.finite(d$estimate), sprintf("%.2f", d$estimate), "\u00d7")
   d$text[d$text == "-0.00"] <- "0.00"
   p <- ggplot(d, aes(source, context)) +
+    scale_x_discrete(labels = sc_source_axis_labels) +
     scale_y_discrete(labels = cg_display_label) +
     geom_tile(aes(fill = estimate), colour = "white", linewidth = 0.42) +
     scale_fill_gradientn(colours = sc_diverging(opts), limits = c(-limit, limit), na.value = SC_NEUTRAL,
@@ -343,13 +330,16 @@ sc_overall_interaction_pairs <- function(d, heading, opts) {
   mirror$source_b <- d$source_a
   d <- rbind(d, mirror[d$source_a != d$source_b, , drop = FALSE])
   levels <- sc_overall_source_levels(c(d$source_a, d$source_b))
-  d$first <- factor(d$source_a, levels = levels, labels = unname(SC_OVERALL_SOURCE_SHORT[levels]))
-  d$second <- factor(d$source_b, levels = rev(levels), labels = rev(sc_overall_source(levels)))
+  source_labels <- sc_overall_source(levels)
+  d$first <- factor(d$source_a, levels = levels, labels = source_labels)
+  d$second <- factor(d$source_b, levels = rev(levels), labels = rev(source_labels))
   is_signed <- !grepl("norm squared", heading, fixed = TRUE)
   limit <- sc_overall_symmetric(d$estimate)
   d$text <- ifelse(is.finite(d$estimate), formatC(d$estimate, digits = 2, format = "g"), "\u00d7")
   p <- ggplot(d, aes(first, second)) +
     geom_tile(aes(fill = estimate), colour = "white", linewidth = 0.58) +
+    scale_x_discrete(labels = sc_source_axis_labels, guide = guide_axis(n.dodge = 2)) +
+    scale_y_discrete(labels = sc_source_axis_labels) +
     coord_equal() +
     labs(x = NULL, y = NULL) +
     sc_overall_theme(opts) +
@@ -366,7 +356,7 @@ sc_overall_interaction_pairs <- function(d, heading, opts) {
 
 sc_overall_interaction_high <- function(d, statistic, opts) {
   d$label <- vapply(strsplit(d$terms, " / | \\+ | × ", perl = TRUE), function(terms) {
-    paste(unname(SC_OVERALL_SOURCE_SHORT[terms]), collapse = " \u00d7 ")
+    paste(sc_overall_source(terms), collapse = " \u00d7 ")
   }, character(1))
   d$order_label <- paste("Order", d$order)
   d$label <- factor(d$label, levels = rev(unique(d$label[order(d$order, d$estimate, decreasing = TRUE)])))
@@ -377,6 +367,7 @@ sc_overall_interaction_high <- function(d, statistic, opts) {
     geom_segment(aes(x = 0, xend = estimate, yend = label), colour = "grey73", linewidth = 0.55) +
     geom_point(colour = sc_palette("Estimate", "interaction", opts)[[1]], size = 1.8) +
     scale_x_continuous(breaks = marks, labels = function(values) trimws(formatC(values, digits = 2, format = "g"))) +
+    scale_y_discrete(labels = ggplot2::label_wrap_gen(width = 62)) +
     labs(x = if (grepl("norm squared", statistic, fixed = TRUE)) "Squared norm" else "Signed projection", y = NULL) +
     sc_overall_theme(opts) +
     theme(panel.grid.major.y = element_blank())

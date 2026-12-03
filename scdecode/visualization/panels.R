@@ -14,12 +14,8 @@ sc_panel_table <- function(tables, tag, required) {
 }
 
 sc_panel_source <- function(values) {
-  labels <- c(overall = "Overall", total = "Overall", global = "Global panel",
-              composition = "Cell type", state = "Cell state", mean = "Mean expression",
-              variability = "Marginal variability", dependence = "Gene dependence")
-  result <- unname(labels[tolower(values)])
-  result[is.na(result)] <- values[is.na(result)]
-  result
+  labels <- c(SC_SOURCE_LABELS, overall = "Overall", total = "Overall", global = "Global panel")
+  sc_source_label(values, labels)
 }
 
 sc_panel_optional <- function(data, field, default) {

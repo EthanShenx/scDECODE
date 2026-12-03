@@ -2,8 +2,8 @@
 
 scDECODE estimates how the transcriptional response to disease differs between
 two species. It standardizes disease–control responses on shared controls and
-decomposes the contrast into cell-type composition, state occupancy, conditional
-mean expression, marginal variability, and within-state coexpression.
+decomposes the contrast into cell-type composition, state occupancy, mean
+expression, marginal variability, and within-state dependence.
 
 The Python package accepts count-like AnnData matrices and an explicit one-to-one
 ortholog registry. The biological unit is the donor or animal, plus any

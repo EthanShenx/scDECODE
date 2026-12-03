@@ -12,7 +12,15 @@ from plotnine import scale_color_gradientn, scale_fill_gradientn
 
 
 NEUTRAL = "#B8BEC4"
-SOURCES = ("composition", "state", "mean", "variability", "dependence")
+SOURCE_LABELS = {
+    "composition": "Cell-type composition",
+    "state": "State occupancy",
+    "mean": "Mean expression",
+    "variability": "Marginal variability",
+    "dependence": "Within-state dependence",
+    "overall": "Overall",
+}
+SOURCES = tuple(key for key in SOURCE_LABELS if key != "overall")
 _FAMILIES = {
     "qual": "Accent Dark2 Paired Pastel1 Pastel2 Set1 Set2 Set3",
     "div": "BrBG PiYG PRGn PuOr RdBu RdGy RdYlBu RdYlGn Spectral",
@@ -31,6 +39,14 @@ _WHITE = np.array([.95047, 1., 1.08883])
 def clean_text(value):
     return re.sub(r"\s*·\s*", ", ", value) if isinstance(value, str) else value
 
+
+def source_label(value):
+    return SOURCE_LABELS.get(value, value)
+
+
+def source_tick_label(value):
+    name = source_label(value)
+    return name.replace(" ", "\n", 1) if name in SOURCE_LABELS.values() else name
 
 
 def palette_names(opts):

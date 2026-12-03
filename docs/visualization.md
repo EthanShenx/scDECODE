@@ -180,7 +180,10 @@ black lettering. Set `--font-size` to change the size throughout a figure.
 Python plots use full-height Matplotlib colorbars for continuous color
 scales. On dense axes, tick marks can appear between the printed labels.
 Shortened gene labels retain their full identifiers in the saved plot data.
-Gray marks unavailable estimates.
+Gray marks unavailable estimates. Both backends use the same five source
+names on axes and in legends. Cell-type composition, State occupancy, Mean
+expression, Marginal variability, and Within-state dependence retain their
+full wording when wrapped to fit the figure.
 
 The renderer writes subdirectories by category, with one '.data.json' file
 and one '.plot.json' file per figure. The data file contains the submitted

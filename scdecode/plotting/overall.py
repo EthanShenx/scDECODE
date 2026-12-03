@@ -14,11 +14,9 @@ from mizani.breaks import breaks_extended
 from mizani.labels import label_percent
 
 from .cells import display_label
-from .theme import NEUTRAL, SOURCES, brewer_gradient, labels, theme_scdecode
+from .theme import NEUTRAL, SOURCES, brewer_gradient, labels, source_label, source_tick_label, theme_scdecode
 
 
-SOURCE_LABELS = dict(zip(SOURCES, ["Cell type", "Cell state", "Mean expression", "Variability", "Dependence"]))
-SOURCE_SHORT = dict(zip(SOURCES, ["Type", "State", "Mean", "Var.", "Dep."]))
 MISSING_STATUS = r"^(unsupported|not[ _-]estimable|missing|unavailable|not[ _-]identified|unidentifiable)($|[ _-])"
 
 
@@ -50,10 +48,6 @@ def _facets(p, data, fields, scales="fixed", ncol=None):
 def _source_levels(values):
     observed = list(pd.unique(np.asarray(values, dtype=object)))
     return [s for s in SOURCES if s in observed] + [s for s in observed if s not in SOURCES]
-
-
-def _source_label(source):
-    return SOURCE_LABELS.get(source, source)
 
 
 def _symmetric(values):
@@ -158,7 +152,7 @@ def sc_plot_disease_response_concordance(tables, meta, opts):
     d = d.loc[np.isfinite(d.response_a) & np.isfinite(d.response_b)].copy()
     if d.empty:
         raise ValueError("No paired response coordinates are available in this selection.")
-    d["component"] = d.component.fillna("").replace("", "Response").map(_source_label)
+    d["component"] = d.component.fillna("").replace("", "Response").map(source_label)
     d["species_pair"] = d.species_a + " × " + d.species_b
     d["point_label"] = _context(d, ["gene", "gene_b"], "")
     empty = d.point_label == ""
@@ -321,7 +315,7 @@ def sc_plot_source_waterfall(tables, meta, opts):
     _mask_unsupported(d)
     d["panel"] = _context(d, ["comparison", "cell_type", "state"], "Overall")
     src = _source_levels(d.source)
-    steps = list(map(_source_label, src)) + ["Total", "Shown subtotal"]
+    steps = list(map(source_label, src)) + ["Total", "Shown subtotal"]
     panels = []
     for _, rows in d.groupby("panel", sort=False):
         if rows.source.duplicated().any():
@@ -330,7 +324,7 @@ def sc_plot_source_waterfall(tables, meta, opts):
         known = np.isfinite(rows.estimate)
         rows["end"] = rows.estimate.where(known, 0).cumsum()
         rows["start"] = rows.end.shift(1, fill_value=0)
-        rows["step"] = rows.source.map(_source_label)
+        rows["step"] = rows.source.map(source_label)
         total = rows.iloc[[-1]].copy()
         total["step"] = "Total" if known.all() and set(rows.source) == set(SOURCES) else "Shown subtotal"
         total["source"] = "total"
@@ -360,7 +354,8 @@ def sc_plot_source_waterfall(tables, meta, opts):
          + pn.geom_segment(pn.aes("left", "start", xend="right", yend="end"), d[show & (d.start == d.end)],
                            color="#666666", size=.55)
          + _OffsetText(pn.aes("position", "end", label="text", font_offset="offset"), size=opts["base_size"])
-         + pn.scale_fill_manual(colors, guide=None) + pn.scale_x_continuous(breaks=ticks, labels=[steps[i-1] for i in ticks])
+         + pn.scale_fill_manual(colors, guide=None)
+         + pn.scale_x_continuous(breaks=ticks, labels=[source_tick_label(steps[i-1]) for i in ticks])
          + pn.scale_y_continuous(expand=(.17, 0, .23, 0)) + pn.labs(x="", y="Contribution to squared discordance")
          + theme_scdecode(opts) + pn.theme(axis_text_x=pn.element_text(rotation=90, ha="right", va="center", rotation_mode="anchor")))
     return labels(_facets(p, d, ["panel"], ncol=1), opts, "Source contributions")
@@ -385,12 +380,7 @@ def sc_plot_cell_type_source_heatmap(tables, meta, opts):
     d["state_level"] = np.where(d.state.fillna("").isin(["", "overall", "all"]), "Cell type", "Cell state")
     src = _source_levels(d.source)
     d["source"] = _factor(d.source, src)
-    # Shorten tick labels only when the full terms would compete for space
-    # with adjacent columns. Leave the source keys in their original order.
-    available_pt = (opts["width"] * 72 - 14 * opts["base_size"]) / max(1, len(src))
-    compact = available_pt < 6.5 * opts["base_size"]
-    ticks = [SOURCE_SHORT.get(s, s) if compact else textwrap.fill(_source_label(s), width=10, break_long_words=False)
-             for s in src]
+    ticks = [source_tick_label(s) for s in src]
     limit = _symmetric(d.estimate)
     d["text"] = [f"{v:.2f}" if np.isfinite(v) else "×" for v in d.estimate]
     d["text"] = d.text.replace("-0.00", "0.00")
@@ -432,8 +422,8 @@ def sc_plot_source_interaction_heatmap(tables, meta, opts):
     mirror = d[d.source_a != d.source_b].rename(columns={"source_a": "source_b", "source_b": "source_a"})
     d = pd.concat([d, mirror], ignore_index=True)
     keys = _source_levels(pd.concat([d.source_a, d.source_b]))
-    d["first"] = _factor(d.source_a, keys, [SOURCE_SHORT.get(k, k) for k in keys])
-    d["second"] = _factor(d.source_b, keys[::-1], list(map(_source_label, keys[::-1])))
+    d["first"] = _factor(d.source_a, keys)
+    d["second"] = _factor(d.source_b, keys[::-1])
     def tile_number(v):
         if not np.isfinite(v):
             return "×"
@@ -450,6 +440,8 @@ def sc_plot_source_interaction_heatmap(tables, meta, opts):
         key = "Shapley cross term" if heading.startswith("Shapley") else "Factorial projection"
         scale = brewer_gradient(meta.diverging, limits=(-limit, limit), na_value=NEUTRAL, name=key)
     p = (pn.ggplot(d, pn.aes("first", "second")) + pn.geom_tile(pn.aes(fill="estimate"), color="white", size=.58)
+         + pn.scale_x_discrete(labels=lambda values: [source_tick_label(v) for v in values])
+         + pn.scale_y_discrete(labels=lambda values: [source_tick_label(v) for v in values])
          + scale + pn.coord_equal() + pn.labs(x="", y="") + theme_scdecode(opts)
          + pn.theme(panel_grid=pn.element_blank()))
     return labels(_facets(_tile_labels(p, d, scale, opts), d, ["comparison"]), opts, "Pairwise source interactions")
@@ -458,19 +450,23 @@ def sc_plot_source_interaction_heatmap(tables, meta, opts):
 def sc_plot_source_higher_order_interactions(tables, meta, opts):
     d = _interactions(tables, opts.get("statistic"), False)
     statistic = d.statistic.iloc[0]
-    d["term_label"] = d.terms.map(lambda s: " × ".join(SOURCE_SHORT.get(v, v) for v in re.split(r" / | \+ | × ", s)))
+    d["term_label"] = d.terms.map(lambda s: " × ".join(source_label(v) for v in re.split(r" / | \+ | × ", s)))
     ordered = d.sort_values(["order", "estimate"], ascending=False, kind="stable").term_label.unique()
     d["term_label"] = _factor(d.term_label, list(reversed(ordered)))
     d["order_label"] = d.order.map(lambda v: f"Order {v:g}")
 
     columns = ["comparison", "order_label"] if d.comparison.nunique() > 1 else ["order_label"]
     color = meta.colors("interaction", ["Estimate"])["Estimate"]
+    term_width = max(22, round(opts["width"] * 72 * .44 / (.54 * opts["base_size"])))
     p = (pn.ggplot(d, pn.aes("estimate", "term_label"))
          + pn.geom_vline(xintercept=0, color="#ADADAD", size=.4)
          + pn.geom_segment(pn.aes(x=0, xend="estimate", yend="term_label"), color="#BABABA", size=.55)
          + pn.geom_point(color=color, size=1.8)
          + pn.scale_x_continuous(breaks=breaks_extended(n=5),
                                  labels=lambda values: [f"{v:.3g}" for v in values])
+         + pn.scale_y_discrete(labels=lambda values: [
+             textwrap.fill(v, width=term_width, break_long_words=False, break_on_hyphens=False) for v in values
+         ])
          + pn.labs(x="Squared norm" if "norm squared" in statistic else "Signed projection", y="")
          + pn.facet_grid(rows=columns, scales="free_y", space="free_y") + theme_scdecode(opts)
          + pn.theme(panel_grid_major_y=pn.element_blank(), strip_text_y=pn.element_text(rotation=0)))
@@ -490,7 +486,7 @@ def sc_plot_source_forest(tables, meta, opts):
     d["support"] = _factor(np.select([~available, interval], [support[2], support[0]], default=support[1]), support)
     d["context"] = _context(d, ["comparison", "cell_type", "state"], "Overall")
     levels = _source_levels(d.source)[::-1]
-    d["source_label"] = _factor(d.source, levels, list(map(_source_label, levels)))
+    d["source_label"] = _factor(d.source, levels, list(map(source_label, levels)))
     bounds = np.r_[0, d[available].estimate, d[interval].lower, d[interval].upper]
     missing = d[~available].assign(margin=bounds.min() - max(.04 * np.ptp(bounds), .01 if shares else 1e-8))
     colors = meta.colors("source", d.source.unique())
