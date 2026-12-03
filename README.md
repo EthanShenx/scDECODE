@@ -93,7 +93,7 @@ the same options in a JSON `analysis` object along with `species`, a
 
 How closely does the mouse skin response to imiquimod resemble the response in human lesional psoriasis? scDECODE compared lesional and healthy human skin (GSE162183, three donors per arm) with imiquimod-treated and sham mouse skin (GSE165021, two independent pools per arm). At the balanced control reference, differences in captured cell-type composition accounted for 4.687 of the 8.375 total squared discordance. The small number of independent units makes these estimates descriptive. [Cohort details](docs/research.md#psoriasis-feasibility-cohort)
 
-The 14 PNGs below come from the same final fit. This cohort supports 13 of the 15 built-in plot types. The cell composition plot is shown twice, with one bar per group (`--view group`) and one per biological replicate (`--view donor`). The two reporter plots require independent held-out measurements that this cohort lacks.
+The default Python backend rendered the 14 PNGs below from the same final fit. This cohort supports 13 of the 15 built-in plot types. The cell composition plot is shown twice, with one bar per group (`--view group`) and one per biological replicate (`--view donor`). The two reporter plots require independent held-out measurements that this cohort lacks.
 
 ### Disease response and source contributions
 
