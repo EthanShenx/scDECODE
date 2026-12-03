@@ -10,20 +10,20 @@ cg_source_label <- function(values) {
   label
 }
 
-cg_gradient <- function(values, aesthetic = c("fill", "colour"), name, compact = FALSE) {
+cg_gradient <- function(values, aesthetic = c("fill", "colour"), name, compact = FALSE, opts = list()) {
   aesthetic <- match.arg(aesthetic)
-  colors <- sc_diverging()
+  colors <- sc_diverging(opts)
   values <- values[is.finite(values)]
   limit <- if (length(values)) max(abs(values)) else 0
   breaks <- if (limit == 0) 0 else if (compact) c(-limit, 0, limit) else ggplot2::waiver()
   limit <- if (limit == 0) 1 else limit
-  scale <- if (aesthetic == "fill") ggplot2::scale_fill_gradient2 else ggplot2::scale_colour_gradient2
+  scale <- if (aesthetic == "fill") ggplot2::scale_fill_gradientn else ggplot2::scale_colour_gradientn
   labels <- if (compact) {
     function(x) vapply(x, function(value) format(signif(value, 2), trim = TRUE), character(1))
   } else {
     scales::label_number()
   }
-  scale(low = colors[1], mid = colors[ceiling(length(colors) / 2)], high = tail(colors, 1), midpoint = 0,
+  scale(colours = colors,
         limits = c(-limit, limit), breaks = breaks, na.value = SC_NEUTRAL, name = name,
         labels = labels)
 }
@@ -77,7 +77,7 @@ sc_plot_source_gene_heatmap <- function(tables, meta, opts) {
     ggplot2::geom_tile(color = "white", linewidth = .31) +
     ggplot2::geom_point(data = data[data$selected, , drop = FALSE], color = "#1A292F",
                         size = 1.6, shape = 21, stroke = .32, fill = "white") +
-    cg_gradient(data$estimate, name = "Signed\ncontribution", compact = TRUE) +
+    cg_gradient(data$estimate, name = "Signed\ncontribution", compact = TRUE, opts = opts) +
     ggplot2::scale_x_discrete(labels = function(x) {
       short <- c("Cell type" = "Type", "Cell state" = "State", "Mean expression" = "Mean",
                  "Variability" = "Var.", "Dependence" = "Dep.")
@@ -136,7 +136,7 @@ sc_plot_top_discordance_genes <- function(tables, meta, opts) {
     ggplot2::geom_point(data = data[data$estimate == 0, , drop = FALSE],
                         mapping = ggplot2::aes(x = estimate, shape = selected),
                         color = "#46535A", size = 2.6, stroke = .8) +
-    cg_gradient(data$estimate, "colour", "Signed contribution") +
+    cg_gradient(data$estimate, "colour", "Signed contribution", opts = opts) +
     ggplot2::scale_shape_manual(values = c("Selected panel" = 18, "Other" = 16), name = "Membership",
                                 guide = if (all(is.na(data$panel))) "none" else "legend") +
     cg_theme(opts)
@@ -152,7 +152,7 @@ sc_plot_top_discordance_genes <- function(tables, meta, opts) {
         dots$x <- dots$x - label_width - grid::unit(16, "pt")
         dots
       })
-    colors <- sc_palette(unique(c(SC_SOURCES, markers$dominant)), "source")
+    colors <- sc_colors(meta, "source", markers$dominant, opts)
     p <- p + ggplot2::layer(geom = swatch_geom, stat = "identity", position = "identity",
                mapping = ggplot2::aes(y = gene, x = -Inf, fill = dominant), data = markers,
                inherit.aes = FALSE, params = list(shape = 22, size = 2.7, colour = "black", stroke = .25)) +
@@ -250,11 +250,11 @@ sc_plot_dependency_network <- function(tables, meta, opts) {
                                               hjust = ifelse(x < -.25, 1, ifelse(x > .25, 0, .5)),
                                               vjust = ifelse(y > .25, 0, ifelse(y < -.25, 1, .5))),
                        size = sc_text_size(opts), color = "black") +
-    ggplot2::scale_fill_manual(values = cg_sc_colors(meta, "module", nodes$module), name = "Module") +
+    ggplot2::scale_fill_manual(values = sc_colors(meta, "module", nodes$module, opts), name = "Module") +
     ggplot2::scale_shape_manual(values = c("Other" = 21, "Selected panel" = 23), name = "Membership") +
     ggplot2::scale_size_continuous(range = c(2.3, 5.3), name = "|Attribution|", breaks = scales::breaks_pretty(n = 2)) +
     ggplot2::scale_linewidth_continuous(range = c(.25, 1.6), name = "Edge magnitude", breaks = scales::breaks_pretty(n = 2)) +
-    cg_gradient(edges$estimate, "colour", "Signed edge", compact = TRUE) +
+    cg_gradient(edges$estimate, "colour", "Signed edge", compact = TRUE, opts = opts) +
     ggplot2::guides(
       colour = ggplot2::guide_colourbar(position = "top", direction = "horizontal",
                                         title.position = "top", barwidth = grid::unit(34, "mm"),
@@ -309,7 +309,7 @@ sc_plot_correlation_response_heatmap <- function(tables, meta, opts) {
     ggplot2::geom_tile(colour = "white", linewidth = .27) +
     ggplot2::geom_point(data = data[unsupported, , drop = FALSE], colour = "#516067",
                         shape = 4, size = 1.5, stroke = .45) +
-    cg_gradient(data$estimate, name = "Correlation response") +
+    cg_gradient(data$estimate, name = "Correlation response", opts = opts) +
     cg_theme(opts) +
     ggplot2::theme(panel.grid.major = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank(),
                    axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5))

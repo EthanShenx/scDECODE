@@ -8,6 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from scdecode import viz
+from scdecode.cli import add_palette_arguments
 
 
 SUPPLEMENT = "null-calibration"
@@ -35,7 +36,8 @@ def calibration_rows(record):
     return rows
 
 
-def render_calibration(source, output, *, formats, rscript, dpi, base_size, width, height):
+def render_calibration(source, output, *, formats, rscript, dpi, base_size, width, height,
+                       palette=None, categorical_palette=None, diverging_palette=None, sequential_palette=None):
     source = Path(source)
     record = json.loads(source.read_text(encoding="utf-8"))
     data = {"calibration": calibration_rows(record)}
@@ -44,7 +46,9 @@ def render_calibration(source, output, *, formats, rscript, dpi, base_size, widt
     executable = shutil.which(str(rscript))
     if executable is None:
         raise viz.VisualizationError(f"Rscript unavailable at {rscript}. Install system R or supply --rscript.")
-    options = {"width": width, "height": height, "dpi": dpi, "base_size": base_size}
+    options = {"width": width, "height": height, "dpi": dpi, "base_size": base_size,
+               "palette": palette, "categorical_palette": categorical_palette,
+               "diverging_palette": diverging_palette, "sequential_palette": sequential_palette}
     metadata = {
         "input": str(source.resolve()), "scenario_scope": record.get("scenario_scope"),
         "runs_per_scenario_and_arm_size": record.get("runs_per_scenario_and_arm_size"),
@@ -83,13 +87,16 @@ def main():
     parser.add_argument("--rscript", default=viz.SYSTEM_R)
     parser.add_argument("--dpi", type=int, default=300)
     parser.add_argument("--font-size", type=float, default=11, dest="base_size")
+    add_palette_arguments(parser)
     parser.add_argument("--calibration-only", action="store_true", help="render only the supplemental Monte Carlo figure")
     args = parser.parse_args()
     if not 40 <= args.dpi <= 2400 or not 5 <= args.base_size <= 40:
         parser.error("DPI must be 40–2400 and font size must be 5–40.")
     formats = tuple(dict.fromkeys(args.formats or ("pdf", "svg", "png")))
     output = args.output or args.results / "figures-r"
-    options = {"formats": formats, "rscript": args.rscript, "dpi": args.dpi, "base_size": args.base_size}
+    options = {"formats": formats, "rscript": args.rscript, "dpi": args.dpi, "base_size": args.base_size,
+               "palette": args.palette, "categorical_palette": args.categorical_palette,
+               "diverging_palette": args.diverging_palette, "sequential_palette": args.sequential_palette}
     try:
         if not args.calibration_only:
             gallery = viz.plot(args.results, all_plots=True, output=output, **options)

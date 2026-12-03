@@ -65,12 +65,8 @@ cg_five_shapes <- function(values) {
   result
 }
 
-cg_sc_colors <- function(meta, key, values) {
-  values <- unique(as.character(values))
-  colors <- sc_colors(meta, key, values)
-  colors[grepl("unresolved|^unknown$|^unassigned$", names(colors), ignore.case = TRUE)] <- SC_NEUTRAL
-  colors
-}
+# Kept for saved Plot Studio drafts that use this cellular palette helper.
+cg_sc_colors <- function(meta, key, values, opts = meta$palette_names) sc_colors(meta, key, values, opts)
 
 sc_plot_cell_state_embedding <- function(tables, meta, opts) {
   data <- tables$embedding
@@ -80,9 +76,7 @@ sc_plot_cell_state_embedding <- function(tables, meta, opts) {
   data$display_status <- cg_status(data$status)
   data$display_state <- as.character(data$state)
   data$display_state[grepl("unresolved", data$display_status, ignore.case = TRUE)] <- "Unresolved"
-  state_colors <- cg_sc_colors(meta, "state", data$display_state)
-  chromatic <- !grepl("unresolved|^unknown$|^unassigned$", names(state_colors), ignore.case = TRUE)
-  many_states <- length(unique(data$display_state)) > 12 || any(state_colors[chromatic] == SC_NEUTRAL)
+  many_states <- length(unique(data$display_state)) > 12L
   if (many_states) {
     # Group states by lineage when a shared legend cannot encode them individually.
     data$color_value <- as.character(data$cell_type)
@@ -98,8 +92,13 @@ sc_plot_cell_state_embedding <- function(tables, meta, opts) {
     field <- "state"
     legend <- "Cell state"
   }
-  palette <- cg_sc_colors(meta, field, data$color_value)
-  if (field == "status") palette <- sc_palette(data$color_value, field)
+  if (field == "status") {
+    # The legend uses display labels while the saved registry stores status codes.
+    raw <- names(meta$palettes$status)
+    meta$label_orders$status <- cg_status(raw)
+    meta$palettes$status <- NULL
+  }
+  palette <- sc_colors(meta, field, data$color_value, opts)
   same_hue_pair <- length(palette) == 2L && length(unique(palette)) == 1L && field != "status"
   if (same_hue_pair) {
     data$point_symbol <- if (length(unique(data$display_status)) == 1L) {
@@ -143,28 +142,22 @@ sc_plot_cell_state_embedding <- function(tables, meta, opts) {
             opts, "Cell state embedding")
 }
 
-cg_composition_palette <- function(data, meta) {
+cg_composition_palette <- function(data, meta, opts = meta$palette_names) {
   keys <- sort(unique(data$category))
   data$display_block <- ""
-  palette <- cg_sc_colors(meta, "cell_type", keys)
+  palette <- sc_colors(meta, "cell_type", keys, opts)
   registry <- names(meta$palettes$cell_type)
   universe <- unique(c(registry, keys))
   if (length(universe) > 12) {
     neutral <- grepl("unresolved|^unknown$|^unassigned$", universe, ignore.case = TRUE)
     chromatic <- universe[!neutral]
     blocks <- split(chromatic, ceiling(seq_along(chromatic) / 12))
-    palette <- setNames(character(length(keys)), keys)
     labels <- sprintf("Category group %02d", seq_along(blocks))
-    native <- RColorBrewer::brewer.pal(12, "Paired")
     for (i in seq_along(blocks)) {
       group <- blocks[[i]]
       data$display_block[data$category %in% group] <- labels[i]
-      colors <- setNames(native[seq_along(group)], group)
-      shown <- intersect(group, keys)
-      palette[shown] <- colors[shown]
     }
     unresolved <- intersect(universe[neutral], keys)
-    palette[unresolved] <- SC_NEUTRAL
     data$display_block[data$category %in% unresolved] <- if (length(labels)) labels[1] else "Unresolved"
     labels <- setNames(paste0(keys, " (", data$display_block[match(keys, data$category)], ")"), keys)
   } else {
@@ -188,7 +181,7 @@ sc_plot_cell_composition <- function(tables, meta, opts) {
   data$category <- as.character(data$cell_type)
   data$category[is.na(data$category) | !nzchar(data$category)] <- "Unresolved"
   data$context <- if (length(unique(data$comparison)) > 1L) as.character(data$comparison) else ""
-  styled <- cg_composition_palette(data, meta)
+  styled <- cg_composition_palette(data, meta, opts)
   data <- styled$data
   data$column <- if (desired == "donor") as.character(data$donor) else as.character(data$condition)
   labels <- cg_display_label(styled$labels)

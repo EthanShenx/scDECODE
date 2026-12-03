@@ -39,6 +39,8 @@ def _fake_r(monkeypatch):
                 path.write_bytes(b"renderer fixture")
         Path(command[-1]).write_text(json.dumps({
             "failed": {}, "warnings": {}, "palettes": {"source": {"mean": "#7570B3"}},
+            "palette_names": {"categorical_palette": "Dark2", "diverging_palette": "RdBu",
+                              "sequential_palette": "Blues"},
             "r": {"version": "test renderer", "packages": {}},
         }), encoding="utf-8")
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
@@ -61,6 +63,22 @@ def test_cli_lists_retained_plots_without_r(monkeypatch, capsys):
         "correlation-response-heatmap", "attribution-reconstruction-pareto", "observed-reconstructed",
     }
     assert {category for category, _ in rows} == set(viz.CATEGORIES)
+
+
+def test_cli_propagates_palette_overrides(tmp_path, monkeypatch):
+    source = _save_bundle(tmp_path / "plot-data.json")
+    requests = _fake_r(monkeypatch)
+    monkeypatch.setattr(sys, "argv", [
+        "scdecode", "plot", "--results", str(source), "--type", "source-waterfall",
+        "--palette", "Set2", "--categorical-palette", "Blues", "--diverging-palette", "Pastel1",
+        "--sequential-palette", "PiYG", "--output", str(tmp_path / "plots"),
+    ])
+    cli.main()
+    options = requests[0]["jobs"][0]["opts"]
+    assert options["palette"] == "Set2"
+    assert options["categorical_palette"] == "Blues"
+    assert options["diverging_palette"] == "Pastel1"
+    assert options["sequential_palette"] == "PiYG"
 
 
 def test_interaction_plots_use_separate_orders(tmp_path, monkeypatch):
@@ -202,11 +220,20 @@ def test_optional_system_r_exports_a_saved_plot(tmp_path):
     result = viz.plot(
         _save_bundle(tmp_path / "plot-data.json"), plot_type="source-forest",
         output=tmp_path / "plots", formats=("pdf", "svg", "png"), dpi=100,
+        palette="set2", categorical_palette="Accent",
     )
     pdf, svg, png = result.rendered["source-forest"]
     assert pdf.read_bytes().startswith(b"%PDF-")
     assert b"<svg" in svg.read_bytes()[:1000]
     assert png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    config = json.loads(svg.with_suffix(".plot.json").read_text())
+    assert config["settings"]["palette"] == "set2"
+    assert config["settings"]["diverging_palette"] is None
+    assert config["palette_names"] == {"categorical_palette": "Accent", "diverging_palette": "Set2",
+                                       "sequential_palette": "Set2"}
+    assert config["palettes"]["source"] == {"mean": "#FDC086", "state": "#BEAED4"}
+    for color in config["palettes"]["source"].values():
+        assert color.upper() in svg.read_text().upper()
     labels = ElementTree.parse(svg).findall(".//{*}text")
     assert labels
     for label in labels:
@@ -214,25 +241,44 @@ def test_optional_system_r_exports_a_saved_plot(tmp_path):
         assert float(style["font-size"].removesuffix("px")) == pytest.approx(11, abs=0.01)
         assert style.get("fill", "black").strip().lower() in {"black", "#000000"}
         assert style.get("font-weight", "normal").strip() in {"normal", "400"}
+    with pytest.raises(viz.VisualizationError, match="(?i)RColorBrewer.*unknownpalette|unknownpalette.*RColorBrewer"):
+        viz.plot(tmp_path / "plot-data.json", all_plots=True, palette="UnknownPalette",
+                 output=tmp_path / "invalid", rscript=rscript)
 
 
-def test_showcase_palette_and_separator_in_system_r():
+def test_brewer_scales_and_separator_in_system_r():
     rscript = Path(viz.SYSTEM_R)
     if not rscript.is_file():
         pytest.skip("system Rscript is unavailable")
     theme = Path(viz.__file__).with_name("visualization") / "theme.R"
     command = """
+        if (!requireNamespace("RColorBrewer", quietly=TRUE)) quit(status=77)
         source(commandArgs(trailingOnly=TRUE)[1])
-        for(n in 1:5) cat(paste(sc_palette(seq_len(n), "group"), collapse="/"), "\\n", sep="")
-        cat(sc_clean_text(paste("A", intToUtf8(183), "B")))
+        stopifnot(identical(sc_clean_text(paste("A", intToUtf8(183), "B")), "A, B"))
+        stopifnot(identical(sc_diverging(), rev(RColorBrewer::brewer.pal(11, "RdBu"))))
+        stopifnot(identical(sc_sequential(), RColorBrewer::brewer.pal(9, "Blues")))
+        opts <- list(categorical_palette="Blues")
+        group_order <- list(group=c("Ant", "Bear", "Cat", "Dog"))
+        meta <- sc_palette_meta(list(), group_order, opts)
+        all_groups <- sc_colors(meta, "group", group_order$group, opts)
+        stopifnot(identical(sc_colors(meta, "group", c("Dog", "Ant"), opts),
+                            all_groups[c("Dog", "Ant")]))
+        info <- RColorBrewer::brewer.pal.info
+        for (name in rownames(info)) {
+          opts <- list(palette=tolower(name))
+          stopifnot(all(unlist(sc_palette_names(opts)) == name))
+          stopifnot(length(sc_diverging(opts)) == info[name, "maxcolors"],
+                    length(sc_sequential(opts)) == info[name, "maxcolors"])
+          for (n in c(1, 2, 5, 20)) {
+            groups <- c(as.character(seq_len(n)), "unresolved")
+            colors <- sc_palette(groups, "group", opts)
+            stopifnot(identical(names(colors), groups), length(unique(colors[seq_len(n)])) == n,
+                      colors[["unresolved"]] == SC_NEUTRAL, !anyNA(colors))
+          }
+        }
     """
-    rendered = subprocess.run([str(rscript), "--vanilla", "-e", command, str(theme)],
-                              capture_output=True, text=True, timeout=15, check=True)
-    assert rendered.stdout.splitlines() == [
-        "#39A2CE",
-        "#39A2CE/#39A2CE",
-        "#9EC9E2/#E893B5/#39A2CE",
-        "#9EC9E2/#E893B5/#39A2CE/#D8197E",
-        "#9EC9E2/#E893B5/#39A2CE/#D8197E/#000000",
-        "A, B",
-    ]
+    run = subprocess.run([str(rscript), "--vanilla", "-e", command, str(theme)],
+                         capture_output=True, text=True, timeout=20)
+    if run.returncode == 77:
+        pytest.skip("RColorBrewer is unavailable")
+    assert run.returncode == 0, run.stderr

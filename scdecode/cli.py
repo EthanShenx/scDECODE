@@ -123,6 +123,15 @@ def _audit(metadata, manifest, output):
                          "cohorts": audit.cohort_counts.to_dict(orient="records")})
 
 
+def add_palette_arguments(parser):
+    parser.add_argument("--palette", metavar="NAME",
+                        help="RColorBrewer palette for all color scales (e.g. Set2, RdBu, or Blues)")
+    for role, use, default in (("categorical", "groups", "Dark2"), ("diverging", "signed values", "RdBu"),
+                               ("sequential", "nonnegative values", "Blues")):
+        parser.add_argument(f"--{role}-palette", metavar="NAME",
+                            help=f"override --palette for {use} (defaults to {default} when --palette is omitted)")
+
+
 def main():
     from .simulate import null_benchmark, SCENARIOS, simulate_cells
     from .summaries import summarize
@@ -167,6 +176,7 @@ def main():
     graphics.add_argument("--height", type=float)
     graphics.add_argument("--dpi", type=int, default=300)
     graphics.add_argument("--font-size", dest="base_size", type=float, default=11)
+    add_palette_arguments(graphics)
     graphics.add_argument("--top-genes", type=int, default=20)
     graphics.add_argument("--rscript", default=SYSTEM_R)
     args = parser.parse_args()

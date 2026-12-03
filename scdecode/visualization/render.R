@@ -50,17 +50,16 @@ render_job <- function(job, meta) {
 }
 
 request <- jsonlite::fromJSON(args[1], simplifyVector = FALSE)
+# Validate every requested palette before writing figures from this batch.
+palette_names <- lapply(request$jobs, function(job) sc_palette_names(job$opts))
 meta <- request$metadata
-meta$palettes <- lapply(names(request$levels), function(key) {
-  as.list(sc_palette(unlist(request$levels[[key]]), key))
-})
-names(meta$palettes) <- names(request$levels)
 failed <- list()
 warnings_by_plot <- list()
 plot_palettes <- list()
-for (job in request$jobs) {
+for (i in seq_along(request$jobs)) {
+  job <- request$jobs[[i]]
   messages <- character()
-  meta$used_colors <- new.env(parent = emptyenv())
+  meta <- sc_palette_meta(request$metadata, request$levels, palette_names[[i]])
   reason <- tryCatch(withCallingHandlers({
     render_job(job, meta)
     NULL
@@ -139,5 +138,6 @@ make_gallery <- function(path, jobs, failed, skipped, meta) {
 if (!is.null(request$gallery)) make_gallery(request$gallery, request$jobs, failed, request$skipped, meta)
 jsonlite::write_json(list(failed = failed, warnings = warnings_by_plot, palettes = meta$palettes,
                           plot_palettes = plot_palettes,
+                          palette_names = if (length(palette_names)) palette_names[[1]] else sc_palette_names(),
                           r = list(version = R.version.string, packages = versions)),
                      args[2], auto_unbox = TRUE, null = "null", digits = NA, pretty = TRUE)

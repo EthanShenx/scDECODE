@@ -51,7 +51,7 @@ sc_plot_attribution_reconstruction_pareto <- function(tables, meta, opts) {
   marked <- as.logical(sc_panel_optional(data, "pareto", NA))
   frontier <- data[!is.na(marked) & marked, , drop = FALSE]
   intervals <- data[is.finite(data$lower) & is.finite(data$upper), , drop = FALSE]
-  colors <- sc_colors(meta, "kind", data$kind)
+  colors <- sc_colors(meta, "kind", data$kind, opts)
   multiple_comparisons <- length(unique(data$comparison)) > 1L
   p <- ggplot(data, aes(coverage, improvement)) +
     geom_hline(yintercept = 0, color = SC_NEUTRAL, linetype = "dashed", linewidth = .42) +

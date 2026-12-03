@@ -41,6 +41,8 @@ In R or RStudio, open a topic using the plotting function's name.
 ```r
 help(sc_plot_source_gene_heatmap, package = "scdecodePlots",
      lib.loc = "results/plot-studio/R-library")
+help(scdecode_palettes, package = "scdecodePlots",
+     lib.loc = "results/plot-studio/R-library")
 ```
 
 ## CLI and Python
@@ -87,6 +89,55 @@ report = plot(
 print(report.rendered, report.skipped, report.gallery)
 ```
 
+## Choose a color palette
+
+Set `--palette` to any name in your installed RColorBrewer catalog to use it
+throughout a figure or gallery. For example, this renders the saved figures
+using `Set2` for categories and unsigned values, and `BrBG` for signed values.
+
+```sh
+scdecode plot --results results --all --format png --palette Set2 --diverging-palette BrBG
+```
+
+| Scale | Default | CLI option | Python keyword |
+|---|---|---|---|
+| Categories such as species, cell types and sources | `Dark2` | `--categorical-palette` | `categorical_palette` |
+| Signed values such as source contributions in a heatmap | `RdBu` (blue for negative, red for positive) | `--diverging-palette` | `diverging_palette` |
+| Unsigned values such as squared interaction norms | `Blues` (light to dark) | `--sequential-palette` | `sequential_palette` |
+
+A scale-specific choice overrides `--palette` for that scale. All four
+options accept qualitative, diverging and sequential Brewer names. For example,
+in Python use `plot("results", all_plots=True, palette="Set2", diverging_palette="BrBG")`.
+To browse swatches in R, run `RColorBrewer::display.brewer.all()`. To list
+palette names and their native color counts, print `RColorBrewer::brewer.pal.info`.
+For signed heatmaps, read the legend at zero and at both ends, especially
+when choosing a sequential or qualitative palette.
+
+Each figure’s `.plot.json` records the requested options in `settings` and
+the three effective Brewer names in `palette_names`.
+
+### Preview palettes in Plot Studio
+
+Plot Studio opens the 14 psoriasis case figures for interactive editing. From
+the repository root, use the saved plotting data from the final fit to produce
+the group and donor views that the editor reads. If you have the prepared
+cohort archive, generate the bundle first with the commented command below. [Psoriasis cohort and data preparation](research.md#psoriasis-feasibility-cohort)
+
+```sh
+case_dir=results/psoriasis/scsaid-analysis
+bundle="$case_dir/fit.plot-data.json"
+# python -m experiments.psoriasis --input data/psoriasis_subset.npz --output "$case_dir/fit.json" --plot-data "$bundle"
+scdecode plot --results "$bundle" --all --view group --format png --output "$case_dir/figures"
+scdecode plot --results "$bundle" --type cell-composition --view donor --subtitle '' --caption '' --format png --output "$case_dir/replicate-composition"
+```
+
+Install the optional R package with `install.packages("shiny")`, then run
+`shiny::runApp("tools/plot-studio", host = "127.0.0.1", launch.browser = TRUE)`
+in R from the repository root. Choose a palette to preview it on the figure,
+or expand the scale controls to change one role. The export button downloads
+an R script containing the edited function and palette settings. Run the
+script from the same repository root to reproduce the preview.
+
 ## Saved data and reproducibility
 
 The renderer accepts a 'plot-data.json' or '*.plot-data.json' file, a fit JSON
@@ -121,18 +172,9 @@ separately fitted PC axes are distinct. Source partitions distinguish unsupporte
 molecular estimates from zero-valued coordinates. The R help for each figure
 explains its visual encodings, and the saved table records the measurements.
 
-Figure text uses a single point size (11 by default), regular weight, and black lettering. Set `--font-size` to change the size throughout a figure. Categorical palettes
-for up to five groups follow the colors below in order. Two-group plots
-distinguish groups by shape, line type, labels, or position. Larger palettes
-use RColorBrewer Paired or grouping. Gray marks unavailable data.
-
-| Groups | Colors |
-|---:|---|
-| 1 | '#39A2CE' |
-| 2 | '#39A2CE', '#39A2CE' |
-| 3 | '#9EC9E2', '#E893B5', '#39A2CE' |
-| 4 | '#9EC9E2', '#E893B5', '#39A2CE', '#D8197E' |
-| 5 | '#9EC9E2', '#E893B5', '#39A2CE', '#D8197E', '#000000' |
+Figure text uses a single point size (11 by default), regular weight, and
+black lettering. Set `--font-size` to change the size throughout a figure.
+Gray marks unavailable estimates.
 
 The renderer writes subdirectories by category, with one '.data.json' file
 and one '.plot.json' file per figure. The data file contains the submitted

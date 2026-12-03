@@ -105,8 +105,9 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
   }
   d$highlight_group <- factor(ifelse(d$marked, "Highlighted coordinate", "Other coordinate"),
     levels = c("Other coordinate", "Highlighted coordinate"))
-  highlight_colors <- sc_palette(levels(d$highlight_group), "highlight")
+  highlight_colors <- sc_colors(meta, "highlight", levels(d$highlight_group), opts)
   highlight_colors[["Other coordinate"]] <- SC_NEUTRAL
+  if (is.environment(meta$used_colors)) meta$used_colors$highlight <- highlight_colors
   limit <- 1.12 * sc_overall_symmetric(c(d$response_a, d$response_b))
   x_limit <- 1.35 * limit
   # Put selected labels in two margins. Within each margin keep the points'
@@ -195,7 +196,7 @@ sc_plot_baseline_calibration <- function(tables, meta, opts) {
   if (!nrow(summary)) stop("No arm-level original or transported estimates were saved for this selection.", call. = FALSE)
   complete <- summary[ave(summary$phase, summary$group, FUN = function(x) length(unique(x))) == 2L, , drop = FALSE]
   intervals <- summary[is.finite(summary$lower) & is.finite(summary$upper) & summary$lower <= summary$upper, , drop = FALSE]
-  cols <- sc_colors(meta, "species", unique(d$species))
+  cols <- sc_colors(meta, "species", unique(d$species), opts)
   marker <- stats::setNames(rep(c(16, 17, 15, 18, 3, 4), length.out = length(cols)), names(cols))
   facets <- if (length(unique(d$context)) > 1) context ~ panel else . ~ panel
   p <- ggplot(summary, aes(x = stage, y = estimate, colour = species, group = group)) +
@@ -278,7 +279,7 @@ sc_plot_source_waterfall <- function(tables, meta, opts) {
       colour = "grey40", linewidth = 0.55) +
     geom_text(aes(x = position, y = height, label = caption_value, vjust = caption_vjust),
       size = sc_text_size(opts), colour = "black") +
-    scale_fill_manual(values = c(sc_colors(meta, "source", src), total = "grey30"), guide = "none") +
+    scale_fill_manual(values = c(sc_colors(meta, "source", src, opts), total = "grey30"), guide = "none") +
     scale_x_continuous(breaks = selected, labels = levels[selected],
       guide = guide_axis(n.dodge = 1)) +
     scale_y_continuous(expand = expansion(mult = c(0.17, 0.20))) +
@@ -286,6 +287,24 @@ sc_plot_source_waterfall <- function(tables, meta, opts) {
     sc_overall_theme(opts) + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
   p <- sc_overall_facets(p, d, "panel", ncol = 1)
   sc_labels(p, opts, "Source contribution waterfall")
+}
+
+# Add a small light backing where a dark tile would obscure black text.
+sc_overall_tile_labels <- function(p, data, opts) {
+  fill <- p$scales$get_scales("fill")$map(data$estimate)
+  rgb <- grDevices::col2rgb(fill) / 255
+  linear <- ifelse(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
+  luminance <- drop(c(0.2126, 0.7152, 0.0722) %*% linear)
+  dark <- (luminance + 0.05) / 0.05 < 4.5
+  p <- p + geom_text(data = data[!dark, , drop = FALSE], aes(label = text),
+                     colour = "black", size = sc_text_size(opts), show.legend = FALSE)
+  if (any(dark)) {
+    p <- p + geom_label(data = data[dark, , drop = FALSE], aes(label = text),
+                        fill = scales::alpha("white", 0.82), colour = "black", linewidth = 0,
+                        label.padding = grid::unit(0.05, "lines"), size = sc_text_size(opts),
+                        show.legend = FALSE)
+  }
+  p
 }
 
 sc_plot_cell_type_source_heatmap <- function(tables, meta, opts) {
@@ -306,13 +325,13 @@ sc_plot_cell_type_source_heatmap <- function(tables, meta, opts) {
   p <- ggplot(d, aes(source, context)) +
     scale_y_discrete(labels = cg_display_label) +
     geom_tile(aes(fill = estimate), colour = "white", linewidth = 0.42) +
-    scale_fill_gradientn(colours = sc_diverging(), limits = c(-limit, limit), na.value = "grey86",
+    scale_fill_gradientn(colours = sc_diverging(opts), limits = c(-limit, limit), na.value = SC_NEUTRAL,
       labels = scales::label_number(accuracy = 0.01),
       name = "Signed\ncontribution\nto squared\ndiscordance") +
     labs(x = NULL, y = NULL) +
     sc_overall_theme(opts)
   if (nrow(d) / max(1, length(unique(d$comparison))) <= 120) {
-    p <- p + geom_text(aes(label = text), colour = "black", size = sc_text_size(opts), show.legend = FALSE)
+    p <- sc_overall_tile_labels(p, d, opts)
   }
   p <- sc_overall_facets(p, d, c("state_level", "comparison"), scales = "free_y")
   sc_labels(p, opts, "Discordance sources by cellular context")
@@ -328,22 +347,21 @@ sc_overall_interaction_pairs <- function(d, heading, opts) {
   d$second <- factor(d$source_b, levels = rev(levels), labels = rev(sc_overall_source(levels)))
   is_signed <- !grepl("norm squared", heading, fixed = TRUE)
   limit <- sc_overall_symmetric(d$estimate)
-  d$number <- ifelse(is.finite(d$estimate), formatC(d$estimate, digits = 2, format = "g"), "\u00d7")
+  d$text <- ifelse(is.finite(d$estimate), formatC(d$estimate, digits = 2, format = "g"), "\u00d7")
   p <- ggplot(d, aes(first, second)) +
     geom_tile(aes(fill = estimate), colour = "white", linewidth = 0.58) +
-    geom_text(aes(label = number), colour = "black", size = sc_text_size(opts)) +
     coord_equal() +
     labs(x = NULL, y = NULL) +
     sc_overall_theme(opts) +
     theme(legend.position = "bottom", panel.grid = element_blank())
   if (is_signed) {
     key <- if (grepl("^Shapley", heading)) "Shapley cross term" else "Factorial projection"
-    p <- p + scale_fill_gradientn(colours = sc_diverging(), limits = c(-limit, limit), na.value = "grey86", name = key)
+    p <- p + scale_fill_gradientn(colours = sc_diverging(opts), limits = c(-limit, limit), na.value = SC_NEUTRAL, name = key)
   } else {
-    p <- p + scale_fill_gradientn(colours = sc_sequential(), limits = c(0, limit),
-      na.value = "grey86", name = "Squared norm")
+    p <- p + scale_fill_gradientn(colours = sc_sequential(opts), limits = c(0, limit),
+      na.value = SC_NEUTRAL, name = "Squared norm")
   }
-  sc_overall_facets(p, d, "comparison")
+  sc_overall_facets(sc_overall_tile_labels(p, d, opts), d, "comparison")
 }
 
 sc_overall_interaction_high <- function(d, statistic, opts) {
@@ -357,7 +375,7 @@ sc_overall_interaction_high <- function(d, statistic, opts) {
   p <- ggplot(d, aes(estimate, label)) +
     geom_vline(xintercept = 0, colour = "grey68", linewidth = 0.4) +
     geom_segment(aes(x = 0, xend = estimate, yend = label), colour = "grey73", linewidth = 0.55) +
-    geom_point(colour = sc_palette("Estimate", "interaction")[[1]], size = 1.8) +
+    geom_point(colour = sc_palette("Estimate", "interaction", opts)[[1]], size = 1.8) +
     scale_x_continuous(breaks = marks, labels = function(values) trimws(formatC(values, digits = 2, format = "g"))) +
     labs(x = if (grepl("norm squared", statistic, fixed = TRUE)) "Squared norm" else "Signed projection", y = NULL) +
     sc_overall_theme(opts) +
@@ -428,7 +446,7 @@ sc_plot_source_forest <- function(tables, meta, opts) {
     geom_point(data = available, aes(shape = display_support, colour = source), size = 2.85, stroke = 0.8) +
     geom_point(data = unavailable, aes(x = margin, shape = display_support), colour = SC_NEUTRAL, size = 2.5, stroke = 0.8) +
     scale_shape_manual(values = sc_overall_point_shapes, name = NULL) +
-    scale_colour_manual(values = sc_colors(meta, "source", unique(d$source)), guide = "none") +
+    scale_colour_manual(values = sc_colors(meta, "source", unique(d$source), opts), guide = "none") +
     labs(x = if (share_mode) "Signed share of squared discordance" else "Signed contribution to squared discordance", y = NULL) +
     sc_overall_theme(opts)
   if (share_mode) p <- p + scale_x_continuous(labels = scales::label_percent())

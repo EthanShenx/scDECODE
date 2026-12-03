@@ -1,16 +1,6 @@
 SC_NEUTRAL <- "#B8BEC4"
 SC_INK <- "#222B31"
 SC_SOURCES <- c("composition", "state", "mean", "variability", "dependence")
-SC_BLUE <- "#39A2CE"
-SC_PINK <- "#D8197E"
-SC_SMALL_PALETTES <- list(
-  SC_BLUE,
-  c(SC_BLUE, SC_BLUE),
-  c("#9EC9E2", "#E893B5", SC_BLUE),
-  c("#9EC9E2", "#E893B5", SC_BLUE, SC_PINK),
-  c("#9EC9E2", "#E893B5", SC_BLUE, SC_PINK, "#000000")
-)
-
 sc_clean_text <- function(value) gsub("[[:space:]]*\u00b7[[:space:]]*", ", ", value)
 
 sc_text_size <- function(opts) {
@@ -55,30 +45,89 @@ sc_labels <- function(p, opts, title, subtitle = NULL, caption = NULL) {
   p
 }
 
-sc_diverging <- function() c(SC_BLUE, "#FAFAFA", SC_PINK)
-sc_sequential <- function() grDevices::colorRampPalette(c("#EDF6FA", SC_BLUE))(9)
+# Resolve names against the installed RColorBrewer catalog, including all three families.
+sc_palette_names <- function(opts = list()) {
+  catalog <- rownames(RColorBrewer::brewer.pal.info)
+  canonical <- function(value) {
+    if (is.null(value)) return(NULL)
+    if (!is.character(value) || length(value) != 1L || is.na(value))
+      stop("An RColorBrewer palette must be a single name.", call. = FALSE)
+    index <- match(tolower(trimws(value)), tolower(catalog))
+    if (is.na(index)) stop("Unknown RColorBrewer palette '", value, "'. Available palettes: ",
+                           paste(catalog, collapse = ", "), call. = FALSE)
+    catalog[[index]]
+  }
+  shared <- canonical(opts[["palette"]])
+  defaults <- list(categorical_palette = "Dark2", diverging_palette = "RdBu", sequential_palette = "Blues")
+  for (key in names(defaults)) {
+    selected <- canonical(opts[[key]])
+    if (!is.null(selected)) defaults[[key]] <- selected else if (!is.null(shared)) defaults[[key]] <- shared
+  }
+  defaults
+}
 
-sc_palette <- function(values, key) {
+sc_brewer_colors <- function(name) {
+  RColorBrewer::brewer.pal(RColorBrewer::brewer.pal.info[name, "maxcolors"], name)
+}
+
+sc_diverging <- function(opts = list()) {
+  name <- sc_palette_names(opts)$diverging_palette
+  colors <- sc_brewer_colors(name)
+  if (name == "RdBu") rev(colors) else colors
+}
+
+sc_sequential <- function(opts = list()) sc_brewer_colors(sc_palette_names(opts)$sequential_palette)
+
+sc_palette <- function(values, key, opts = list()) {
   values <- unique(as.character(values))
   values <- values[!is.na(values) & nzchar(values)]
-  neutral <- grepl("unresolved|missing|unsupported|unmatched • none|unavailable",
+  neutral <- grepl("unresolved|missing|unsupported|unmatched • none|unavailable|^unknown$|^unassigned$",
                    values, ignore.case = TRUE)
   chromatic <- values[!neutral]
-  if (!length(values)) return(stats::setNames(character(), character()))
   n <- length(chromatic)
-  base <- if (n == 0) character() else if (n <= 5) SC_SMALL_PALETTES[[n]] else
-    RColorBrewer::brewer.pal(min(12, n), "Paired")
   mapped <- stats::setNames(rep(SC_NEUTRAL, length(values)), values)
-  selected <- head(chromatic, length(base))
-  mapped[selected] <- base[seq_along(selected)]
+  if (!n) return(mapped)
+  name <- sc_palette_names(opts)$categorical_palette
+  info <- RColorBrewer::brewer.pal.info[name, ]
+  if (n > info$maxcolors) {
+    colors <- grDevices::colorRampPalette(sc_brewer_colors(name))(n)
+  } else {
+    colors <- RColorBrewer::brewer.pal(max(3L, n), name)
+    if (n < 3L && info$category != "qual") {
+      # A middle/dark swatch remains visible on white for single categories.
+      colors <- if (n == 1L) tail(colors, 1) else if (info$category == "div") colors[c(1, 3)] else colors[2:3]
+    }
+  }
+  mapped[chromatic] <- colors[seq_len(n)]
   mapped
 }
 
-sc_colors <- function(meta, key, values) {
+sc_palette_meta <- function(meta, levels, opts = list()) {
+  meta$palette_names <- sc_palette_names(opts)
+  meta$palettes <- lapply(names(levels), function(key) {
+    values <- sc_clean_text(unlist(levels[[key]], use.names = FALSE))
+    if (key == "source") values <- unique(c(SC_SOURCES, values))
+    as.list(sc_palette(values, key, opts))
+  })
+  names(meta$palettes) <- names(levels)
+  meta$used_colors <- new.env(parent = emptyenv())
+  meta
+}
+
+sc_colors <- function(meta, key, values, opts = meta$palette_names) {
   values <- unique(as.character(values))
   values <- values[!is.na(values) & nzchar(values)]
-  known <- names(unlist(meta$palettes[[key]], use.names = TRUE))
-  colors <- sc_palette(c(intersect(known, values), setdiff(values, known)), key)[values]
+  registered <- unlist(meta$palettes[[key]], use.names = TRUE)
+  known <- names(registered)
+  if (!length(known)) known <- sc_clean_text(unlist(meta$label_orders[[key]], use.names = FALSE))
+  if (key == "source") known <- unique(c(SC_SOURCES, known))
+  current <- sc_palette_names(opts)
+  colors <- sc_palette(union(known, values), key, current)[values]
+  if (identical(meta$palette_names$categorical_palette, current$categorical_palette)) {
+    # Derived display labels can add levels after the registry is frozen.
+    stable <- intersect(values, names(registered))
+    colors[stable] <- registered[stable]
+  }
   if (is.environment(meta$used_colors)) {
     previous <- meta$used_colors[[key]]
     meta$used_colors[[key]] <- c(previous[!names(previous) %in% values], colors)

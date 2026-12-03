@@ -217,10 +217,16 @@ def plot(
     formats=("pdf",), width=None, height=None, dpi=300, base_size=11,
     title=None, subtitle=None, caption=None, x_label=None, y_label=None,
     top_genes=20, view=None, statistic=None,
+    palette=None, categorical_palette=None, diverging_palette=None, sequential_palette=None,
     cell_type=(), state=(), source=(), gene=(), module=(), comparison=(),
     rscript=SYSTEM_R, timeout=300,
 ):
-    """Render saved analysis results. Estimation is never invoked by this API."""
+    """Render saved analysis results with optional RColorBrewer color scales.
+
+    Set palette to use one named palette throughout. categorical_palette,
+    diverging_palette and sequential_palette override the colors for groups,
+    signed values and nonnegative values, respectively.
+    """
     if sum((plot_type is not None, category is not None, bool(all_plots))) != 1:
         raise ValueError("Specify exactly one plot_type, category, or all_plots=True.")
     if plot_type is not None and plot_type not in PLOTS:
@@ -238,6 +244,11 @@ def plot(
         raise ValueError("Width and height must be between 1 and 40 inches.")
     if not 40 <= dpi <= 2400 or not 5 <= base_size <= 40 or top_genes < 1 or timeout <= 0:
         raise ValueError("Invalid DPI, font size, top-gene limit, or timeout.")
+    palette_options = {"palette": palette, "categorical_palette": categorical_palette,
+                       "diverging_palette": diverging_palette, "sequential_palette": sequential_palette}
+    for key, value in palette_options.items():
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f"{key} must be an RColorBrewer palette name.")
     bundle = load_plot_data(results)
     choices = [plot_type] if plot_type is not None else [name for name, spec in PLOTS.items() if category is None or category == spec.category]
     root = Path(results)
@@ -262,6 +273,7 @@ def plot(
             continue
         directory = destination / spec.category
         opts = {"title": title, "subtitle": subtitle, "caption": caption, "base_size": base_size,
+                **palette_options,
                 "x_label": x_label, "y_label": y_label,
                 "top_genes": top_genes, "view": view, "statistic": statistic, "dpi": dpi,
                 "width": spec.width if width is None else width, "height": spec.height if height is None else height}
@@ -319,6 +331,7 @@ def plot(
                          "metadata": {**bundle["metadata"], "label_orders": color_levels}, "tables": job["data"]})
             _write_json(directory / f"{name}.plot.json", {"schema_version": SCHEMA_VERSION, "plot_type": name,
                         "settings": job["opts"], "filters": filters, "formats": formats, "r": report["r"],
+                        "palette_names": report["palette_names"],
                         "palettes": report.get("plot_palettes", {}).get(name, report["palettes"]),
                         "warnings": report["warnings"].get(name, []) if isinstance(report["warnings"], dict) else [],
                         "plot_data": f"{name}.data.json"})

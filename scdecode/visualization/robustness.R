@@ -43,7 +43,7 @@ sc_plot_observed_reconstructed <- function(tables, meta, opts) {
     geom_point(size = 2.2) +
     geom_text(data = guides, aes(x = -Inf, y = Inf, label = label), inherit.aes = FALSE,
               hjust = -.04, vjust = 1.15, colour = "black", size = sc_text_size(opts)) +
-    scale_color_manual(values = sc_colors(meta, "reporter_series", levels(curves$series)), name = NULL) +
+    scale_color_manual(values = sc_colors(meta, "reporter_series", levels(curves$series), opts), name = NULL) +
     scale_shape_manual(values = c("Selected panel" = 16, "Design baseline" = 1), name = NULL) +
     scale_x_continuous(n.breaks = 4) +
     scale_y_continuous(n.breaks = 4) +

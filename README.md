@@ -44,6 +44,11 @@ The R backend renders 15 plot types and generates a browsable report. The
 R dependencies, and plotting data contract. The rendered report is available
 locally at `results/figures-r/index.html`.
 
+Choose any RColorBrewer palette with `--palette`, for example
+`scdecode plot --results results/simulation/state.plot-data.json --all --palette Set2`.
+You can also choose separate palettes for categories, signed estimates and
+unsigned magnitudes. [Palette options and defaults](docs/visualization.md#choose-a-color-palette)
+
 ## Analyze two AnnData objects
 
 ```python

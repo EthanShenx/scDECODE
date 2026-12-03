@@ -19,7 +19,8 @@ scenario_levels <- c("No disease response", "Equal disease responses")
 d$scenario <- factor(d$scenario, levels = c(intersect(scenario_levels, d$scenario), setdiff(unique(d$scenario), scenario_levels)))
 benchmark <- unique(d[c("metric", "nominal")])
 settings <- request$settings
-colors <- sc_palette(levels(d$scenario), "scenario")
+palette_names <- sc_palette_names(settings)
+colors <- sc_palette(levels(d$scenario), "scenario", palette_names)
 offset <- position_dodge(width = if (length(unique(d$donors)) > 1) 0.28 * min(diff(sort(unique(d$donors)))) else .3)
 figure <- ggplot(d, aes(donors, estimate, colour = scenario, shape = scenario, linetype = scenario)) +
   geom_hline(data = benchmark, aes(yintercept = nominal), colour = SC_NEUTRAL, linetype = "dotted", linewidth = .46) +
@@ -65,4 +66,4 @@ versions <- lapply(packages, function(p) {
 })
 names(versions) <- packages
 jsonlite::write_json(list(r = list(version = R.version.string, packages = versions),
-  palettes = list(scenario = as.list(colors))), args[2], auto_unbox = TRUE, null = "null", pretty = TRUE)
+  palette_names = palette_names, palettes = list(scenario = as.list(colors))), args[2], auto_unbox = TRUE, null = "null", pretty = TRUE)
