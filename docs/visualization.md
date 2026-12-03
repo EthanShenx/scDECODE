@@ -23,6 +23,26 @@ available. Every rendered plot records the R version and installed package
 versions in its configuration. Dependencies may be installed in an isolated R
 library by setting 'R_LIBS_USER' before invoking the CLI.
 
+## Figure notes in R
+
+The `scdecodePlots` help topics explain how to read each figure, including
+symbols for panel membership and missing estimates. From the repository root,
+install the bundled help pages once into a project-local R library.
+
+```r
+lib <- "results/plot-studio/R-library"
+dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+install.packages("scdecode/visualization/scdecodePlots", repos = NULL,
+                 type = "source", lib = lib)
+```
+
+In R or RStudio, open a topic using the plotting function's name.
+
+```r
+help(sc_plot_source_gene_heatmap, package = "scdecodePlots",
+     lib.loc = "results/plot-studio/R-library")
+```
+
 ## CLI and Python
 
 ```sh
@@ -48,9 +68,10 @@ Repeat '--format' for a single analysis exported to multiple devices.
 Cell composition shows captured cell-type fractions. Use `--view group` for
 group means or `--view donor` for individual biological units.
 Use '--statistic shares'
-for the forest plot when signed shares were reported. Interaction panels keep
-signed Shapley cross terms, signed factorial projections, and unsigned vector
-norms on distinct scales. Use '--view all-sources' on reporter reconstruction
+for the forest plot when signed shares were reported. Use `--type source-interaction-heatmap` for two-source terms and
+`--type source-higher-order-interactions` for terms involving three to five
+sources. Both use the same saved fit and keep signed projections, Shapley
+cross terms, and unsigned squared norms on distinct scales. Use '--view all-sources' on reporter reconstruction
 to show every saved source.
 
 ```python
@@ -97,9 +118,10 @@ Default views show whole-comparison attribution and a bounded selection of
 gene or molecular contexts. Abundance panels use captured proportions and retain
 the sample denominator. An embedding shows one comparison at a time, because
 separately fitted PC axes are distinct. Source partitions distinguish unsupported
-molecular estimates from zero-valued coordinates. Caption or table metadata states what was measured.
+molecular estimates from zero-valued coordinates. The R help for each figure
+explains its visual encodings, and the saved table records the measurements.
 
-Showcase figures use the same sans-serif type hierarchy. Categorical palettes
+Figure text uses a single point size (11 by default), regular weight, and black lettering. Set `--font-size` to change the size throughout a figure. Categorical palettes
 for up to five groups follow the colors below in order. Two-group plots
 distinguish groups by shape, line type, labels, or position. Larger palettes
 use RColorBrewer Paired or grouping. Gray marks unavailable data.

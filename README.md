@@ -39,7 +39,7 @@ scdecode plot --results results/ --all --format pdf --format svg
 scdecode plot --results results/ --type source-gene-heatmap --cell-type keratinocyte --top-genes 15
 ```
 
-The R backend renders 14 plot types and generates a browsable report. The
+The R backend renders 15 plot types and generates a browsable report. The
 [visualization guide](docs/visualization.md) documents the CLI, Python API,
 R dependencies, and plotting data contract. The rendered report is available
 locally at `results/figures-r/index.html`.
@@ -89,7 +89,7 @@ the same options in a JSON `analysis` object along with `species`, a
 
 How closely does the mouse skin response to imiquimod resemble the response in human lesional psoriasis? scDECODE compared lesional and healthy human skin (GSE162183, three donors per arm) with imiquimod-treated and sham mouse skin (GSE165021, two independent pools per arm). At the balanced control reference, differences in captured cell-type composition accounted for 4.687 of the 8.375 total squared discordance. The small number of independent units makes these estimates descriptive. [Cohort details](docs/research.md#psoriasis-feasibility-cohort)
 
-The 13 PNGs below come from the same final fit. This cohort supports 12 of the 14 built-in plot types. The cell composition plot is shown twice, with one bar per group (`--view group`) and one per biological replicate (`--view donor`). The two reporter plots require independent held-out measurements that this cohort lacks.
+The 14 PNGs below come from the same final fit. This cohort supports 13 of the 15 built-in plot types. The cell composition plot is shown twice, with one bar per group (`--view group`) and one per biological replicate (`--view donor`). The two reporter plots require independent held-out measurements that this cohort lacks.
 
 ### Disease response and source contributions
 
@@ -123,11 +123,17 @@ The points for variability (1.47) and mean expression (1.43) nearly coincide, wh
 
 The keratinocyte row contributes 3.80 of the 4.69 units in the cell-type composition column, locating most of this difference in one captured lineage.
 
-**Pairwise and higher-order source interactions**
+**Pairwise source interactions**
 
-![Pairwise and higher-order source interactions](docs/gallery/psoriasis/figures/decomposition/source-interaction-heatmap.png)
+![Pairwise source interactions](docs/gallery/psoriasis/figures/decomposition/source-interaction-heatmap.png)
 
 The interaction between cell-type composition and state occupancy reinforces the overall contrast (+0.41), while the interaction between composition and mean expression partly offsets it (−0.10).
+
+**Higher-order source interactions**
+
+![Higher-order source interactions](docs/gallery/psoriasis/figures/decomposition/source-higher-order-interactions.png)
+
+The largest higher-order projection combines cell-type composition, state occupancy, and variability (+0.0037), much smaller than the +0.41 projection for composition and state occupancy alone.
 
 ### Cells, states and biological replicates
 
@@ -161,7 +167,7 @@ Reading across the source columns shows that captured cell-type composition make
 
 ![Genes with the largest contributions to psoriasis discordance](docs/gallery/psoriasis/figures/attribution/top-discordance-genes.png)
 
-Among the 38 orthologs analyzed, S100A8 (0.99), PDGFRA (0.77), and LCN2 (0.71) account for the largest individual contributions to squared discordance.
+Among the 38 orthologs, S100A8 (0.99), PDGFRA (0.77), and LCN2 (0.71) rank highest, with the left-hand color markers identifying cell-type composition as the largest source for the first two genes and mean expression for LCN2.
 
 **Changes in within-state gene correlations**
 

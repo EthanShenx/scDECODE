@@ -137,11 +137,10 @@ sc_plot_cell_state_embedding <- function(tables, meta, opts) {
                           labeller = ggplot2::label_wrap_gen(22))
   } else {
     p <- p + ggplot2::facet_grid(ggplot2::vars(species), ggplot2::vars(condition), drop = FALSE) +
-      ggplot2::theme(strip.text.y = ggplot2::element_text(angle = 0, face = "bold"))
+      ggplot2::theme(strip.text.y = ggplot2::element_text(angle = 0))
   }
   sc_labels(p + ggplot2::labs(x = "Axis 1", y = "Axis 2"),
-            opts, "Cell state embedding",
-            caption = if (length(unique(data$comparison)) > 1L) "Coordinates are shared within each comparison.")
+            opts, "Cell state embedding")
 }
 
 cg_composition_palette <- function(data, meta) {
@@ -223,6 +222,5 @@ sc_plot_cell_composition <- function(tables, meta, opts) {
   }
   sc_labels(p + ggplot2::labs(x = if (desired == "donor") "Biological replicate" else NULL,
                              y = "Captured cell fraction"),
-            opts, "Cell composition",
-            caption = if (any(nzchar(data$display_block))) "Separated stacks share a denominator and show partial totals.")
+            opts, "Cell composition")
 }

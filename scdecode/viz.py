@@ -23,18 +23,19 @@ class PlotSpec:
 
 
 PLOTS = {
-    "disease-response-concordance": PlotSpec("overall", "responses", ("response_a", "response_b", "species_a", "species_b", "component", "gene"), 5.7, 4.9),
-    "baseline-calibration": PlotSpec("overall", "profiles", ("gene", "species", "condition", "profile", "estimate", "scale"), 7.0, 4.65),
-    "source-waterfall": PlotSpec("decomposition", "sources", ("source", "estimate"), 6.5, 3.7),
-    "cell-type-source-heatmap": PlotSpec("decomposition", "contextual_sources", ("cell_type", "state", "source", "estimate", "status"), 6.6, 3.7),
-    "source-interaction-heatmap": PlotSpec("decomposition", "interactions", ("source_a", "source_b", "terms", "order", "estimate", "statistic"), 7.4, 5.0),
-    "source-forest": PlotSpec("decomposition", "sources", ("source", "estimate", "status"), 6.0, 3.15),
+    "disease-response-concordance": PlotSpec("overall", "responses", ("response_a", "response_b", "species_a", "species_b", "component", "gene"), 5.0, 4.0),
+    "baseline-calibration": PlotSpec("overall", "profiles", ("gene", "species", "condition", "profile", "estimate", "scale"), 8.0, 4.0),
+    "source-waterfall": PlotSpec("decomposition", "sources", ("source", "estimate"), 3.0, 4.5),
+    "cell-type-source-heatmap": PlotSpec("decomposition", "contextual_sources", ("cell_type", "state", "source", "estimate", "status"), 6.3, 2.5),
+    "source-interaction-heatmap": PlotSpec("decomposition", "interactions", ("source_a", "source_b", "order", "estimate", "statistic"), 5.8, 4.4),
+    "source-higher-order-interactions": PlotSpec("decomposition", "interactions", ("terms", "order", "estimate", "statistic"), 7.4, 5.4),
+    "source-forest": PlotSpec("decomposition", "sources", ("source", "estimate", "status"), 5.0, 2.0),
     "cell-state-embedding": PlotSpec("landscape", "embedding", ("x", "y", "species", "condition", "cell_type", "state", "status"), 7.4, 4.5),
-    "cell-composition": PlotSpec("landscape", "composition", ("species", "condition", "donor", "cell_type", "fraction", "level", "view"), 7.2, 4.25),
-    "source-gene-heatmap": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 7.2, 5.0, ("gene_free",)),
-    "top-discordance-genes": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 6.8, 5.1),
-    "dependency-network": PlotSpec("attribution", "network", ("gene", "gene_b", "estimate", "magnitude", "module"), 6.4, 4.1, ("attribution",)),
-    "correlation-response-heatmap": PlotSpec("attribution", "correlations", ("gene", "gene_b", "panel", "estimate", "status", "order_a", "order_b"), 7.6, 4.8),
+    "cell-composition": PlotSpec("landscape", "composition", ("species", "condition", "donor", "cell_type", "fraction", "level", "view"), 5.0, 4.25),
+    "source-gene-heatmap": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 5.0, 5.0, ("gene_free",)),
+    "top-discordance-genes": PlotSpec("attribution", "attribution", ("source", "gene", "estimate"), 5.0, 5.1),
+    "dependency-network": PlotSpec("attribution", "network", ("gene", "gene_b", "estimate", "magnitude", "module"), 5.0, 4.0, ("attribution",)),
+    "correlation-response-heatmap": PlotSpec("attribution", "correlations", ("gene", "gene_b", "panel", "estimate", "status", "order_a", "order_b"), 7.6, 3.0),
     "attribution-reconstruction-pareto": PlotSpec("panels", "panel_pareto", ("panel", "size", "coverage", "improvement", "kind", "pareto"), 6.2, 4.0),
     "observed-reconstructed": PlotSpec("robustness", "reconstruction", ("coordinate", "source", "observed", "reconstructed", "baseline", "panel", "independent"), 8.0, 4.25),
 }
@@ -147,6 +148,10 @@ def _filter(tables, filters, name):
                 if str(row.get(selector, "")).casefold() in values
                 or (field == "gene" and str(row.get("gene_b", "")).casefold() in values)
             ]
+        if table == "interactions":
+            # With five sources, factorial terms have orders one through five.
+            orders = (2, "2") if name == "source-interaction-heatmap" else (3, 4, 5, "3", "4", "5")
+            filtered = [row for row in filtered if row.get("order") in orders]
         if name == "observed-reconstructed" and table == "reconstruction":
             filtered = [row for row in filtered if row.get("independent") is True]
         result[table] = filtered

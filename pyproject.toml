@@ -27,7 +27,11 @@ scdecode = "scdecode.cli:main"
 include = ["scdecode*"]
 
 [tool.setuptools.package-data]
-scdecode = ["native/*.R", "visualization/*.R"]
+scdecode = [
+    "native/*.R", "visualization/*.R",
+    "visualization/scdecodePlots/DESCRIPTION", "visualization/scdecodePlots/NAMESPACE",
+    "visualization/scdecodePlots/LICENSE", "visualization/scdecodePlots/man/*.Rd",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

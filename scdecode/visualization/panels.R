@@ -73,7 +73,5 @@ sc_plot_attribution_reconstruction_pareto <- function(tables, meta, opts) {
   if (multiple_comparisons || length(unique(data$phase)) > 1L) {
     p <- p + if (multiple_comparisons) facet_wrap(vars(comparison, phase)) else facet_wrap(vars(phase))
   }
-  phase <- if (!multiple_comparisons && length(unique(data$phase)) == 1) unique(data$phase) else NULL
-  note <- c(phase, if (nrow(frontier)) "Rings mark Pareto-optimal panels.")
-  sc_labels(p, opts, "Attribution and reconstruction trade-off", caption = paste(note, collapse = ". "))
+  sc_labels(p, opts, "Attribution and reconstruction trade-off")
 }

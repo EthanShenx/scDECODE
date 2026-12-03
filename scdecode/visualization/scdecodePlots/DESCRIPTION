@@ -1,0 +1,11 @@
+Package: scdecodePlots
+Type: Package
+Title: Figure Reference for scDECODE
+Version: 0.1.0
+Author: scDECODE contributors
+Maintainer: Ethan Shen <coellearthx@gmail.com>
+Description: Reading guides for the scDECODE graphics rendered from saved
+    comparisons of single-cell disease responses across species.
+License: MIT + file LICENSE
+Encoding: UTF-8
+URL: https://github.com/EthanShenx/scDECODE

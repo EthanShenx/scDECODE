@@ -42,7 +42,7 @@ sc_plot_observed_reconstructed <- function(tables, meta, opts) {
                  inherit.aes = FALSE, color = SC_NEUTRAL, alpha = .24, linewidth = .42) +
     geom_point(size = 2.2) +
     geom_text(data = guides, aes(x = -Inf, y = Inf, label = label), inherit.aes = FALSE,
-              hjust = -.08, vjust = 1.5, size = sc_text_size(opts)) +
+              hjust = -.04, vjust = 1.15, colour = "black", size = sc_text_size(opts)) +
     scale_color_manual(values = sc_colors(meta, "reporter_series", levels(curves$series)), name = NULL) +
     scale_shape_manual(values = c("Selected panel" = 16, "Design baseline" = 1), name = NULL) +
     scale_x_continuous(n.breaks = 4) +
@@ -53,5 +53,5 @@ sc_plot_observed_reconstructed <- function(tables, meta, opts) {
   facets <- c(if(length(unique(data$comparison)) > 1L) "comparison", "panel",
               if(length(unique(data$source)) > 1L || !identical(unique(data$source), "Overall")) "source")
   p <- p + facet_wrap(facets)
-  sc_labels(p, opts, "Held-out reporter discordance", caption = "Coordinates use the frozen scDECODE metric.")
+  sc_labels(p, opts, "Held-out reporter discordance")
 }

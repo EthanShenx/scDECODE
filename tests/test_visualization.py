@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from xml.etree import ElementTree
 
 import pytest
 
@@ -54,11 +55,31 @@ def test_cli_lists_retained_plots_without_r(monkeypatch, capsys):
     rows = [line.split() for line in capsys.readouterr().out.strip().splitlines()]
     assert {name for _, name in rows} == {
         "disease-response-concordance", "baseline-calibration", "source-waterfall", "source-forest",
-        "cell-type-source-heatmap", "source-interaction-heatmap", "cell-state-embedding",
+        "cell-type-source-heatmap", "source-interaction-heatmap", "source-higher-order-interactions",
+        "cell-state-embedding",
         "cell-composition", "source-gene-heatmap", "top-discordance-genes", "dependency-network",
         "correlation-response-heatmap", "attribution-reconstruction-pareto", "observed-reconstructed",
     }
     assert {category for category, _ in rows} == set(viz.CATEGORIES)
+
+
+def test_interaction_plots_use_separate_orders(tmp_path, monkeypatch):
+    pair = {"order": 2, "source_a": "composition", "source_b": "state"}
+    triple = {"order": 3, "terms": "composition × state × mean"}
+    shared = {"comparison": "Pilot", "statistic": "Factorial projection on total", "estimate": 0.25}
+    rows = [{**shared, **pair}, {**shared, **triple}]
+    bundle = viz.write_plot_bundle(tmp_path / "plot-data.json", {"interactions": rows})
+    requests = _fake_r(monkeypatch)
+    report = viz.plot(bundle, category="decomposition", output=tmp_path / "figures")
+    jobs = requests[0]["jobs"]
+    assert set(report.rendered) == {"source-interaction-heatmap", "source-higher-order-interactions"}
+    assert {job["name"]: job["data"]["interactions"] for job in jobs} == {
+        "source-interaction-heatmap": rows[:1],
+        "source-higher-order-interactions": rows[1:],
+    }
+    viz.write_plot_bundle(bundle, {"interactions": rows[:1]})
+    second = viz.plot(bundle, category="decomposition", output=tmp_path / "pair-only")
+    assert "source-higher-order-interactions" in second.skipped
 
 
 def test_missing_rscript_identifies_optional_runtime(tmp_path):
@@ -127,7 +148,7 @@ def test_saved_fit_compatibility_never_refits_and_lists_missing_plots(tmp_path, 
     monkeypatch.setattr(cli, "fit", never_called)
     result = viz.plot(record, category="decomposition", output=tmp_path / "plots")
     assert set(result.rendered) == {"source-waterfall", "source-forest"}
-    assert set(result.skipped) == {"cell-type-source-heatmap", "source-interaction-heatmap"}
+    assert set(result.skipped) == {"cell-type-source-heatmap", "source-interaction-heatmap", "source-higher-order-interactions"}
     for job in requests[0]["jobs"]:
         row, = job["data"]["sources"]
         assert row["source"] == "composition"
@@ -186,6 +207,13 @@ def test_optional_system_r_exports_a_saved_plot(tmp_path):
     assert pdf.read_bytes().startswith(b"%PDF-")
     assert b"<svg" in svg.read_bytes()[:1000]
     assert png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    labels = ElementTree.parse(svg).findall(".//{*}text")
+    assert labels
+    for label in labels:
+        style = dict(item.strip().split(":", 1) for item in label.get("style").split(";") if item.strip())
+        assert float(style["font-size"].removesuffix("px")) == pytest.approx(11, abs=0.01)
+        assert style.get("fill", "black").strip().lower() in {"black", "#000000"}
+        assert style.get("font-weight", "normal").strip() in {"normal", "400"}
 
 
 def test_showcase_palette_and_separator_in_system_r():

@@ -15,28 +15,23 @@ sc_clean_text <- function(value) gsub("[[:space:]]*\u00b7[[:space:]]*", ", ", va
 
 sc_text_size <- function(opts) {
   base <- if (is.null(opts$base_size)) 11 else opts$base_size
-  (8 / 11) * base / ggplot2::.pt
+  base / ggplot2::.pt
 }
 
 theme_scdecode <- function(base_size = 11) {
-  ggplot2::theme_minimal(base_size = base_size, base_family = "sans") +
+  label <- ggplot2::element_text(size = base_size, colour = "black", face = "plain")
+  ggplot2::theme_classic(base_size = base_size, base_family = "sans") +
     ggplot2::theme(
-      plot.title = ggplot2::element_text(face = "bold", size = base_size * 13 / 11,
-                                        colour = SC_INK, margin = ggplot2::margin(b = 4)),
-      plot.subtitle = ggplot2::element_text(size = base_size * 9 / 11, colour = "#4A535B",
-                                            margin = ggplot2::margin(b = 5)),
-      plot.caption = ggplot2::element_text(size = base_size * 9 / 11, colour = "#4A535B", hjust = 0,
-                                          margin = ggplot2::margin(t = 5)),
+      text = label, title = label, plot.tag = label, axis.text = label,
+      axis.title = label, legend.title = label, legend.text = label, strip.text = label,
+      plot.title = ggplot2::element_text(size = base_size, margin = ggplot2::margin(b = 4)),
+      plot.subtitle = ggplot2::element_text(size = base_size, margin = ggplot2::margin(b = 5)),
+      plot.caption = ggplot2::element_text(size = base_size, hjust = 0, margin = ggplot2::margin(t = 5)),
       plot.title.position = "plot", plot.caption.position = "plot",
       panel.grid.minor = ggplot2::element_blank(),
       panel.grid.major = ggplot2::element_line(colour = "#EDF0F2", linewidth = 0.25),
-      axis.text = ggplot2::element_text(size = base_size * 9 / 11, colour = SC_INK),
-      axis.title = ggplot2::element_text(size = base_size * 10 / 11, colour = SC_INK),
-      strip.text = ggplot2::element_text(size = base_size * 9 / 11, face = "bold", colour = SC_INK),
       strip.background = ggplot2::element_rect(fill = "#F1F3F4", colour = NA),
-      legend.title = ggplot2::element_text(size = base_size * 9 / 11, face = "bold"),
-      legend.text = ggplot2::element_text(size = base_size * 9 / 11),
-      legend.key.height = grid::unit(0.85, "lines"),
+      legend.key.height = grid::unit(1, "lines"),
       panel.spacing = grid::unit(0.65, "lines"),
       plot.margin = ggplot2::margin(8, 10, 8, 9)
     )
@@ -52,7 +47,8 @@ sc_labels <- function(p, opts, title, subtitle = NULL, caption = NULL) {
   p <- p + ggplot2::labs(
     title = wrapper(if (is.null(opts$title)) title else opts$title, gg_width),
     subtitle = wrapper(if (is.null(opts$subtitle)) subtitle else opts$subtitle, gg_width),
-    caption = wrapper(if (is.null(opts$caption)) caption else opts$caption, gg_width)
+    # Only a caption supplied by the caller is printed. Figure keys live in R help.
+    caption = wrapper(opts$caption, gg_width)
   )
   if (!is.null(opts$x_label)) p <- p + ggplot2::labs(x = sc_clean_text(opts$x_label))
   if (!is.null(opts$y_label)) p <- p + ggplot2::labs(y = sc_clean_text(opts$y_label))

@@ -108,23 +108,48 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
   highlight_colors <- sc_palette(levels(d$highlight_group), "highlight")
   highlight_colors[["Other coordinate"]] <- SC_NEUTRAL
   limit <- 1.12 * sc_overall_symmetric(c(d$response_a, d$response_b))
+  x_limit <- 1.35 * limit
+  # Put selected labels in two margins. Within each margin keep the points'
+  # vertical order so that a crowded cluster can still be read at print size.
+  labels <- d[d$label_point, , drop = FALSE]
+  labels$label_x <- labels$label_y <- labels$align <- numeric(nrow(labels))
+  contexts <- sc_overall_context(labels, c("comparison", "species_pair", "cell_type", "state", "component", "scale"), "Response")
+  for (rows in split(seq_len(nrow(labels)), contexts)) {
+    horizontal <- rows[order(labels$response_a[rows], labels$point_label[rows])]
+    side <- ifelse(seq_along(horizontal) <= ceiling(length(horizontal) / 2), -1, 1)
+    for (indices in split(horizontal, side)) {
+      indices <- indices[order(labels$response_b[indices], labels$point_label[indices])]
+      left <- side[match(indices[1], horizontal)] == -1
+      n <- length(indices)
+      # Reserve the top and bottom corners for the quadrant signs.
+      room <- 0.82 * limit
+      gap <- min(2 * room / max(1, n - 1), 0.20 * limit)
+      floor <- -room + gap * (seq_len(n) - 1)
+      offset <- cummax(pmax(0, labels$response_b[indices] - floor))
+      labels$label_y[indices] <- floor + pmin(offset, room - floor[n])
+      labels$label_x[indices] <- if (left) -0.62 * limit else 0.62 * limit
+      labels$align[indices] <- if (left) 1 else 0
+    }
+  }
   quadrants <- data.frame(
-    x = c(-1, 1, -1, 1) * limit * 0.95, y = c(1, 1, -1, -1) * limit * 0.92,
+    x = c(-1, 1, -1, 1) * x_limit * 0.96, y = c(1, 1, -1, -1) * limit * 0.94,
     hjust = c(0, 1, 0, 1), label = c("\u2212 / +", "+ / +", "\u2212 / \u2212", "+ / \u2212")
   )
   p <- ggplot(d, aes(response_a, response_b)) +
     geom_hline(yintercept = 0, colour = SC_NEUTRAL, linewidth = 0.38) +
     geom_vline(xintercept = 0, colour = SC_NEUTRAL, linewidth = 0.38) +
     geom_abline(slope = 1, intercept = 0, colour = "grey34", linetype = "dashed", linewidth = 0.45) +
+    geom_segment(data = labels, aes(xend = label_x, yend = label_y),
+      colour = "grey70", linewidth = 0.25, show.legend = FALSE) +
     geom_point(aes(colour = highlight_group, shape = highlight_group), size = 1.9, alpha = 0.83) +
     geom_text(data = quadrants, aes(x, y, label = label, hjust = hjust), inherit.aes = FALSE,
-      colour = "grey40", size = sc_text_size(opts)) +
-    geom_text(data = d[d$label_point, , drop = FALSE], aes(label = point_label),
-      nudge_y = limit * 0.047, colour = SC_INK, size = sc_text_size(opts), check_overlap = TRUE) +
+      colour = "black", size = sc_text_size(opts)) +
+    geom_text(data = labels, aes(x = label_x, y = label_y, label = point_label, hjust = align),
+      colour = "black", size = sc_text_size(opts)) +
     scale_colour_manual(values = highlight_colors, name = NULL) +
     scale_shape_manual(values = c("Other coordinate" = 16, "Highlighted coordinate" = 17), name = NULL) +
-    coord_fixed(xlim = c(-limit, limit), ylim = c(-limit, limit)) +
-    sc_overall_theme(opts)
+    coord_fixed(xlim = c(-x_limit, x_limit), ylim = c(-limit, limit)) +
+    sc_overall_theme(opts) + theme(legend.position = "bottom")
   p <- sc_overall_facets(p, d, c("comparison", "species_pair", "cell_type", "state", "component", "scale"))
   same_pair <- length(unique(d$species_pair)) == 1
   units <- unique(d$scale[!is.na(d$scale) & nzchar(d$scale)])
@@ -133,8 +158,7 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
     x = paste0(sc_clean_text(if (same_pair) d$species_a[[1]] else "First species"), " disease \u2212 control"),
     y = paste0(sc_clean_text(if (same_pair) d$species_b[[1]] else "Second species"), " disease \u2212 control", unit_label)
   )
-  sc_labels(p, opts, "Disease response concordance",
-    caption = if (any(d$marked)) "Highlights include saved selections and the largest species differences.")
+  sc_labels(p, opts, "Disease response concordance")
 }
 
 sc_overall_condition <- function(x) {
@@ -184,14 +208,16 @@ sc_plot_baseline_calibration <- function(tables, meta, opts) {
     scale_shape_manual(values = marker, labels = sc_clean_text, name = NULL) +
     scale_linetype_discrete(labels = sc_clean_text, name = NULL) +
     scale_x_discrete(expand = expansion(add = 0.19)) +
-    facet_grid(facets, scales = "free", drop = FALSE, switch = "y",
+    facet_grid(facets, scales = "free", drop = FALSE, axes = "all_y", axis.labels = "all_y",
       labeller = labeller(context = label_wrap_gen(width = 19))) +
     labs(x = NULL, y = "Profile estimate") +
     sc_overall_theme(opts) +
-    theme(strip.text.y.left = element_text(angle = 0, hjust = 0))
+    theme(strip.placement = "outside", strip.text.y.right = element_text(angle = 0, hjust = 0),
+          axis.text.y = element_text(hjust = 1, margin = margin(r = 2, unit = "pt")),
+          axis.title.y = element_text(margin = margin(r = 4, unit = "pt")),
+          axis.ticks.length.y = grid::unit(2, "pt"), panel.spacing.x = grid::unit(0.6, "lines"))
   if (length(scales) == 1L) p <- p + labs(y = sc_clean_text(scales))
-  sc_labels(p, opts, "Baseline calibration",
-    caption = if (!any(summary$panel == "Shared reference")) "Shared-reference arm estimates unavailable.")
+  sc_labels(p, opts, "Baseline calibration")
 }
 
 sc_plot_source_waterfall <- function(tables, meta, opts) {
@@ -236,6 +262,11 @@ sc_plot_source_waterfall <- function(tables, meta, opts) {
     "\u00d7"
   )
   d$caption_vjust <- ifelse(d$to >= d$from, -0.45, 1.4)
+  if (!is.null(opts$width) && opts$width < 5) {
+    # Stagger numeric annotations on a narrow waterfall while keeping tick labels aligned.
+    d$caption_vjust <- d$caption_vjust + ifelse(d$position %% 2L == 0L,
+      ifelse(d$to >= d$from, -1.4, 1.4), 0)
+  }
   d$height <- d$to
   p <- ggplot(d) +
     geom_hline(yintercept = 0, colour = "grey45", linewidth = 0.35) +
@@ -246,16 +277,15 @@ sc_plot_source_waterfall <- function(tables, meta, opts) {
     geom_segment(data = d[d$known & d$from == d$to, , drop = FALSE], aes(x = left, xend = right, y = from, yend = to),
       colour = "grey40", linewidth = 0.55) +
     geom_text(aes(x = position, y = height, label = caption_value, vjust = caption_vjust),
-      size = sc_text_size(opts), colour = "grey25") +
+      size = sc_text_size(opts), colour = "black") +
     scale_fill_manual(values = c(sc_colors(meta, "source", src), total = "grey30"), guide = "none") +
     scale_x_continuous(breaks = selected, labels = levels[selected],
-      guide = guide_axis(n.dodge = if (!is.null(opts$width) && opts$width < 7.5 && length(selected) > 5L) 2 else 1)) +
-    scale_y_continuous(expand = expansion(mult = c(0.12, 0.15))) +
+      guide = guide_axis(n.dodge = 1)) +
+    scale_y_continuous(expand = expansion(mult = c(0.17, 0.20))) +
     labs(x = NULL, y = "Signed contribution to squared discordance") +
-    sc_overall_theme(opts)
+    sc_overall_theme(opts) + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
   p <- sc_overall_facets(p, d, "panel", ncol = 1)
-  sc_labels(p, opts, "Source contribution waterfall",
-    caption = if (any(!d$known)) "\u00d7 Unavailable estimate.")
+  sc_labels(p, opts, "Source contribution waterfall")
 }
 
 sc_plot_cell_type_source_heatmap <- function(tables, meta, opts) {
@@ -271,22 +301,21 @@ sc_plot_cell_type_source_heatmap <- function(tables, meta, opts) {
   }, character(1))
   d$source <- factor(d$source, levels = keys, labels = source_labels)
   limit <- sc_overall_symmetric(d$estimate)
-  d$text <- ifelse(!is.finite(d$estimate), "\u00d7",
-                   ifelse(abs(d$estimate) < limit * 1e-5, "0", trimws(formatC(d$estimate, digits = 2, format = "g"))))
-  d$ink <- ifelse(is.finite(d$estimate) & abs(d$estimate) > limit * 0.68, "white", "grey22")
+  d$text <- ifelse(is.finite(d$estimate), sprintf("%.2f", d$estimate), "\u00d7")
+  d$text[d$text == "-0.00"] <- "0.00"
   p <- ggplot(d, aes(source, context)) +
+    scale_y_discrete(labels = cg_display_label) +
     geom_tile(aes(fill = estimate), colour = "white", linewidth = 0.42) +
     scale_fill_gradientn(colours = sc_diverging(), limits = c(-limit, limit), na.value = "grey86",
-      name = "Signed\ncontribution to\nsquared discordance") +
+      labels = scales::label_number(accuracy = 0.01),
+      name = "Signed\ncontribution\nto squared\ndiscordance") +
     labs(x = NULL, y = NULL) +
     sc_overall_theme(opts)
   if (nrow(d) / max(1, length(unique(d$comparison))) <= 120) {
-    p <- p + geom_text(aes(label = text, colour = ink), size = sc_text_size(opts), show.legend = FALSE) +
-      scale_colour_identity()
+    p <- p + geom_text(aes(label = text), colour = "black", size = sc_text_size(opts), show.legend = FALSE)
   }
   p <- sc_overall_facets(p, d, c("state_level", "comparison"), scales = "free_y")
-  sc_labels(p, opts, "Discordance sources by cellular context",
-    caption = if (anyNA(d$estimate)) "Gray tiles indicate unavailable estimates.")
+  sc_labels(p, opts, "Discordance sources by cellular context")
 }
 
 sc_overall_interaction_pairs <- function(d, heading, opts) {
@@ -302,10 +331,7 @@ sc_overall_interaction_pairs <- function(d, heading, opts) {
   d$number <- ifelse(is.finite(d$estimate), formatC(d$estimate, digits = 2, format = "g"), "\u00d7")
   p <- ggplot(d, aes(first, second)) +
     geom_tile(aes(fill = estimate), colour = "white", linewidth = 0.58) +
-    geom_text(aes(label = number,
-      colour = ifelse(is.finite(estimate) & abs(estimate) > limit * 0.67, "white", "grey22")),
-      size = sc_text_size(opts)) +
-    scale_colour_identity() +
+    geom_text(aes(label = number), colour = "black", size = sc_text_size(opts)) +
     coord_equal() +
     labs(x = NULL, y = NULL) +
     sc_overall_theme(opts) +
@@ -336,45 +362,43 @@ sc_overall_interaction_high <- function(d, statistic, opts) {
     labs(x = if (grepl("norm squared", statistic, fixed = TRUE)) "Squared norm" else "Signed projection", y = NULL) +
     sc_overall_theme(opts) +
     theme(panel.grid.major.y = element_blank())
-  sc_overall_facets(p, d, c("order_label", "comparison"), scales = "free_y", ncol = 1)
+  fields <- c(if (length(unique(d$comparison)) > 1L) "comparison", "order_label")
+  p + facet_grid(rows = vars(!!!rlang::syms(fields)), scales = "free_y", space = "free_y") +
+    theme(strip.text.y.right = element_text(angle = 0))
+}
+
+sc_overall_interaction_data <- function(tables, statistic, pairwise) {
+  required <- c("order", "estimate", "statistic", if (pairwise) c("source_a", "source_b") else "terms")
+  d <- sc_overall_data(tables, "interactions", required, list(comparison = ""))
+  eligible <- if (pairwise) {
+    d$order == 2 & !is.na(d$source_a) & !is.na(d$source_b) & nzchar(d$source_a) & nzchar(d$source_b)
+  } else {
+    d$order > 2 & !is.na(d$terms) & nzchar(d$terms)
+  }
+  d <- d[!is.na(eligible) & eligible & !is.na(d$statistic) & nzchar(d$statistic), , drop = FALSE]
+  if (!nrow(d)) {
+    stop("No ", if (pairwise) "pairwise" else "higher-order", " interactions in this selection.", call. = FALSE)
+  }
+  available <- unique(d$statistic)
+  if (is.null(statistic) || !nzchar(statistic)) {
+    preferred <- c("Factorial projection on total", "Shapley energy cross term", "Factorial vector norm squared")
+    statistic <- c(intersect(preferred, available), available)[[1]]
+  }
+  matched <- tolower(d$statistic) == tolower(statistic)
+  if (!any(matched)) stop("No eligible interaction rows for statistic: ", statistic, call. = FALSE)
+  d[matched, , drop = FALSE]
 }
 
 sc_plot_source_interaction_heatmap <- function(tables, meta, opts) {
-  d <- sc_overall_data(tables, "interactions", c("source_a", "source_b", "terms", "order", "estimate", "statistic"),
-    list(comparison = ""))
-  statistic <- opts$statistic
-  available <- unique(d$statistic[!is.na(d$statistic)])
-  if (is.null(statistic) || !nzchar(statistic)) {
-    preferred <- c("Factorial projection on total", "Shapley energy cross term", "Factorial vector norm squared")
-    selected <- intersect(preferred, available)
-    statistic <- if (length(selected)) selected[[1]] else available[[1]]
-  }
-  matched <- available[tolower(available) == tolower(statistic)]
-  if (!length(matched)) stop("No interaction rows for statistic: ", statistic, call. = FALSE)
-  statistic <- matched[[1]]
-  selected <- d[d$statistic == statistic, , drop = FALSE]
-  pairs <- selected[selected$order == 2 & !is.na(selected$source_a) & !is.na(selected$source_b) &
-    nzchar(selected$source_a) & nzchar(selected$source_b), , drop = FALSE]
-  higher <- selected[selected$order > 2, , drop = FALSE]
-  if (!nrow(higher) && grepl("^Shapley", statistic)) {
-    higher <- d[d$order > 2 & d$statistic == "Factorial vector norm squared", , drop = FALSE]
-  }
-  if (!nrow(pairs) && !nrow(higher)) stop("No pairwise or higher-order interactions are available.", call. = FALSE)
-  if (!nrow(pairs)) {
-    return(sc_labels(sc_overall_interaction_high(higher, statistic, opts), opts, "Higher-order source interactions"))
-  }
-  p <- sc_overall_interaction_pairs(pairs, statistic, opts)
-  if (!nrow(higher)) return(sc_labels(p, opts, "Source interactions"))
-  high_stat <- as.character(higher$statistic[[1]])
-  high <- sc_overall_interaction_high(higher, high_stat, opts) + labs(title = "Higher-order terms")
-  panel_opts <- opts
-  panel_opts$width <- if (is.null(opts$width)) 4.3 else 0.53 * opts$width
-  p <- sc_labels(p, panel_opts, "Source interactions")
-  grid::grobTree(
-    grid::grobTree(ggplotGrob(p), vp = grid::viewport(layout.pos.col = 1), name = "pairwise-panel"),
-    grid::grobTree(ggplotGrob(high), vp = grid::viewport(layout.pos.col = 2), name = "higher-order-panel"),
-    vp = grid::viewport(layout = grid::grid.layout(1, 2, widths = grid::unit(c(1.08, 1), "null")))
-  )
+  pairs <- sc_overall_interaction_data(tables, opts$statistic, pairwise = TRUE)
+  p <- sc_overall_interaction_pairs(pairs, pairs$statistic[[1]], opts)
+  sc_labels(p, opts, "Pairwise source interactions")
+}
+
+sc_plot_source_higher_order_interactions <- function(tables, meta, opts) {
+  higher <- sc_overall_interaction_data(tables, opts$statistic, pairwise = FALSE)
+  p <- sc_overall_interaction_high(higher, higher$statistic[[1]], opts)
+  sc_labels(p, opts, "Higher-order source interactions")
 }
 
 sc_plot_source_forest <- function(tables, meta, opts) {
@@ -409,6 +433,5 @@ sc_plot_source_forest <- function(tables, meta, opts) {
     sc_overall_theme(opts)
   if (share_mode) p <- p + scale_x_continuous(labels = scales::label_percent())
   p <- sc_overall_facets(p, d, "context")
-  sc_labels(p, opts, "Source contribution forest",
-    caption = if (nrow(unavailable)) "\u00d7 Unavailable. Position has no magnitude.")
+  sc_labels(p, opts, "Source contribution forest")
 }

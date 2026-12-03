@@ -53,7 +53,7 @@ sc_plot_source_gene_heatmap <- function(tables, meta, opts) {
   ordered <- levels(data$gene)
   data$source <- cg_source_label(data$source)
   data$coordinate <- "Gene attribution"
-  data$selected <- cg_selected(data$panel) & is.finite(data$estimate)
+  data$selected <- if (is.null(data$panel)) FALSE else cg_selected(data$panel) & is.finite(data$estimate)
   keys <- c("context", "coordinate", "gene", "source", "estimate", "selected")
   data <- data[, keys]
   occupancy <- tables$gene_free
@@ -77,11 +77,16 @@ sc_plot_source_gene_heatmap <- function(tables, meta, opts) {
     ggplot2::geom_tile(color = "white", linewidth = .31) +
     ggplot2::geom_point(data = data[data$selected, , drop = FALSE], color = "#1A292F",
                         size = 1.6, shape = 21, stroke = .32, fill = "white") +
-    cg_gradient(data$estimate, name = "Signed contribution") +
+    cg_gradient(data$estimate, name = "Signed\ncontribution", compact = TRUE) +
+    ggplot2::scale_x_discrete(labels = function(x) {
+      short <- c("Cell type" = "Type", "Cell state" = "State", "Mean expression" = "Mean",
+                 "Variability" = "Var.", "Dependence" = "Dep.")
+      ifelse(x %in% names(short), short[x], x)
+    }) +
     cg_theme(opts) +
     ggplot2::theme(panel.grid.major = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank(),
                    axis.text.x = ggplot2::element_text(angle = 25, hjust = 1),
-                   strip.text.y = ggplot2::element_text(angle = 0, face = "bold"))
+                   strip.text.y.right = ggplot2::element_text(angle = -90, hjust = .5, vjust = .5))
   high_card <- length(unique(data$context)) > 1L
   if (high_card || length(unique(as.character(data$coordinate))) > 1L) {
     p <- if (high_card) {
@@ -89,17 +94,23 @@ sc_plot_source_gene_heatmap <- function(tables, meta, opts) {
     } else {
       p + ggplot2::facet_grid(ggplot2::vars(coordinate), scales = "free_y", space = "free_y")
     }
+    # A vertical strip needs room for its label even in the single occupancy row.
+    strips <- unique(data[c("context", "coordinate")])
+    strips <- strips[order(strips$context, strips$coordinate), , drop = FALSE]
+    heights <- lapply(strips$coordinate, function(group) {
+      if (group == "Gene-free") {
+        grid::grobWidth(grid::textGrob("Gene-free", gp = grid::gpar(fontsize = opts$base_size))) +
+          grid::unit(6, "pt")
+      } else grid::unit(1, "null")
+    })
+    p <- p + ggplot2::theme(panel.heights = do.call(grid::unit.c, heights))
   }
-  sc_labels(p + ggplot2::labs(x = NULL, y = NULL), opts,
-            "Gene attribution by source",
-            caption = cg_caption(
-              if (any(!is.finite(data$estimate))) "Gray marks unavailable estimates.",
-              if (any(data$selected)) "Dots mark panel genes."
-            ))
+  sc_labels(p + ggplot2::labs(x = NULL, y = NULL), opts, "Gene attribution by source")
 }
 
 sc_plot_top_discordance_genes <- function(tables, meta, opts) {
-  data <- cg_context(tables$attribution)
+  data <- cg_context(sc_overall_data(tables, "attribution", c("source", "gene", "estimate"),
+                                    list(panel = NA, lower = NA_real_, upper = NA_real_)))
   if (!nrow(data)) stop("No saved gene attributions match the filters")
   by_source <- data[data$source != "overall" & is.finite(data$estimate), , drop = FALSE]
   if ("overall" %in% data$source) data <- data[data$source == "overall", , drop = FALSE]
@@ -107,15 +118,11 @@ sc_plot_top_discordance_genes <- function(tables, meta, opts) {
   data <- data[is.finite(data$estimate), , drop = FALSE]
   if (!nrow(data)) stop("None of the selected genes has an available contribution")
   by_source <- by_source[by_source$context %in% data$context, , drop = FALSE]
-  label_sources <- length(unique(data$context)) == 1L && all(data$source == "overall") && nrow(by_source) > 0L
-  if (label_sources) {
-    by_source <- by_source[order(-abs(by_source$estimate)), , drop = FALSE]
-    dominant <- cg_source_label(by_source$source[match(levels(data$gene), by_source$gene)])
-    gene_labels <- setNames(
-      ifelse(is.na(dominant), levels(data$gene), paste0(levels(data$gene), " (", dominant, ")")),
-      levels(data$gene)
-    )
-  }
+  # Match the largest absolute contribution within each gene and cellular context.
+  by_source <- by_source[order(-abs(by_source$estimate), match(by_source$source, SC_SOURCES)), ]
+  ranked <- match(paste(data$context, data$gene, sep = "\r"),
+                  paste(by_source$context, by_source$gene, sep = "\r"))
+  data$dominant <- ifelse(data$source == "overall", by_source$source[ranked], data$source)
   data$source_display <- cg_source_label(data$source)
   data$context <- cg_rows(data, c("context", "source_display"))
   data$selected <- ifelse(cg_selected(data$panel), "Selected panel", "Other")
@@ -130,17 +137,35 @@ sc_plot_top_discordance_genes <- function(tables, meta, opts) {
                         mapping = ggplot2::aes(x = estimate, shape = selected),
                         color = "#46535A", size = 2.6, stroke = .8) +
     cg_gradient(data$estimate, "colour", "Signed contribution") +
-    ggplot2::scale_shape_manual(values = c("Selected panel" = 18, "Other" = 16), name = "Membership") +
+    ggplot2::scale_shape_manual(values = c("Selected panel" = 18, "Other" = 16), name = "Membership",
+                                guide = if (all(is.na(data$panel))) "none" else "legend") +
     cg_theme(opts)
-  if (label_sources) p <- p + ggplot2::scale_y_discrete(labels = gene_labels)
-  if (length(unique(data$context)) > 1L) {
-    p <- p + ggplot2::facet_wrap(ggplot2::vars(context), scales = "free_y")
+  markers <- data[!is.na(data$dominant), , drop = FALSE]
+  if (nrow(markers)) {
+    # Shift the swatches by the actual label width on the export device.
+    # This reserves a fixed strip to the left of the black gene names.
+    label_width <- grid::grobWidth(grid::textGrob(as.character(data$gene),
+                                   gp = grid::gpar(fontsize = opts$base_size, fontfamily = "sans")))
+    swatch_geom <- ggplot2::ggproto(NULL, ggplot2::GeomPoint,
+      draw_panel = function(data, panel_params, coord, na.rm = FALSE) {
+        dots <- ggplot2::GeomPoint$draw_panel(data, panel_params, coord, na.rm = na.rm)
+        dots$x <- dots$x - label_width - grid::unit(16, "pt")
+        dots
+      })
+    colors <- sc_palette(unique(c(SC_SOURCES, markers$dominant)), "source")
+    p <- p + ggplot2::layer(geom = swatch_geom, stat = "identity", position = "identity",
+               mapping = ggplot2::aes(y = gene, x = -Inf, fill = dominant), data = markers,
+               inherit.aes = FALSE, params = list(shape = 22, size = 2.7, colour = "black", stroke = .25)) +
+      ggplot2::scale_fill_manual(name = "Largest source", values = colors,
+                                 breaks = intersect(names(colors), markers$dominant), labels = cg_source_label) +
+      ggplot2::coord_cartesian(clip = "off") +
+      ggplot2::theme(plot.margin = ggplot2::margin(8, 10, 8, 25))
   }
-  sc_labels(p + ggplot2::labs(x = "Contribution to squared discordance", y = NULL), opts,
-            "Top discordance genes",
-            caption = cg_caption(
-              if (label_sources) "Parentheses show the largest absolute source contribution."
-            ))
+  if (length(unique(data$context)) > 1L) {
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(context), ncol = 1, scales = "free_y")
+  }
+  sc_labels(p + ggplot2::labs(x = "Contribution to squared discordance", y = NULL),
+            opts, "Top discordance genes")
 }
 
 cg_dependency_layout <- function(edges, attributions, opts) {
@@ -191,7 +216,6 @@ sc_plot_dependency_network <- function(tables, meta, opts) {
   attribution <- tables$attribution
   layouts <- lapply(split(data, data$context), function(edges) {
     related <- attribution
-    scope <- "state"
     if (!is.null(related) && nrow(related)) {
       comparison <- related[related$comparison == edges$comparison[1], , drop = FALSE]
       related <- comparison
@@ -202,13 +226,10 @@ sc_plot_dependency_network <- function(tables, meta, opts) {
       }
       if (!nrow(related)) {
         related <- comparison[comparison$cell_type %in% "overall" & comparison$state %in% "overall", , drop = FALSE]
-        scope <- "whole comparison"
       }
       if ("overall" %in% related$source) related <- related[related$source == "overall", , drop = FALSE]
     }
-    layout <- cg_dependency_layout(edges, related, opts)
-    if (!is.null(layout)) layout$nodes$attribution_scope <- scope
-    layout
+    cg_dependency_layout(edges, related, opts)
   })
   layouts <- Filter(Negate(is.null), layouts)
   if (!length(layouts)) stop("No evaluated gene-pair contributions match the filters")
@@ -226,21 +247,23 @@ sc_plot_dependency_network <- function(tables, meta, opts) {
                         color = "#29343A", size = 2.5, stroke = .55) +
     ggplot2::geom_text(data = nodes,
                        mapping = ggplot2::aes(1.15*x, 1.15*y, label = name,
-                                              hjust = ifelse(x < -.25, 1, ifelse(x > .25, 0, .5))),
-                       size = sc_text_size(opts), color = "#243339", check_overlap = TRUE) +
+                                              hjust = ifelse(x < -.25, 1, ifelse(x > .25, 0, .5)),
+                                              vjust = ifelse(y > .25, 0, ifelse(y < -.25, 1, .5))),
+                       size = sc_text_size(opts), color = "black") +
     ggplot2::scale_fill_manual(values = cg_sc_colors(meta, "module", nodes$module), name = "Module") +
     ggplot2::scale_shape_manual(values = c("Other" = 21, "Selected panel" = 23), name = "Membership") +
     ggplot2::scale_size_continuous(range = c(2.3, 5.3), name = "|Attribution|", breaks = scales::breaks_pretty(n = 2)) +
     ggplot2::scale_linewidth_continuous(range = c(.25, 1.6), name = "Edge magnitude", breaks = scales::breaks_pretty(n = 2)) +
     cg_gradient(edges$estimate, "colour", "Signed edge", compact = TRUE) +
     ggplot2::guides(
-      colour = ggplot2::guide_colourbar(title.position = "top", barwidth = grid::unit(34, "mm"),
+      colour = ggplot2::guide_colourbar(position = "top", direction = "horizontal",
+                                        title.position = "top", barwidth = grid::unit(34, "mm"),
                                         barheight = grid::unit(2.5, "mm"), order = 1),
-      linewidth = ggplot2::guide_legend(title.position = "top", nrow = 1, order = 2),
+      linewidth = ggplot2::guide_legend(position = "top", title.position = "top", nrow = 1, order = 2),
       size = ggplot2::guide_legend(title.position = "top", nrow = 1, order = 3),
       shape = ggplot2::guide_legend(title.position = "top", nrow = 1, order = 4)
     ) +
-    ggplot2::coord_cartesian(xlim = c(-1.53, 1.53), ylim = c(-1.24, 1.24), clip = "off") +
+    ggplot2::coord_cartesian(xlim = c(-1.53, 1.53), ylim = c(-1.5, 1.5), clip = "off") +
     cg_theme(opts) +
     ggplot2::theme(axis.title = ggplot2::element_blank(), axis.text = ggplot2::element_blank(),
                    axis.ticks = ggplot2::element_blank(), panel.grid.major = ggplot2::element_blank(),
@@ -250,11 +273,7 @@ sc_plot_dependency_network <- function(tables, meta, opts) {
   if (length(layouts) > 1L) p <- p + ggplot2::facet_wrap(ggplot2::vars(context),
                                                      labeller = ggplot2::label_wrap_gen(24))
   sc_labels(p, opts, "Gene dependence discordance",
-            subtitle = if (length(layouts) == 1L) unique(nodes$context),
-            caption = cg_caption(
-              if (any(measured$attribution_scope == "whole comparison")) "Node size can reflect whole-comparison attribution.",
-              if (nrow(missing)) "Fixed-size nodes lack a direct estimate."
-            ))
+            subtitle = if (length(layouts) == 1L) unique(nodes$context))
 }
 
 sc_plot_correlation_response_heatmap <- function(tables, meta, opts) {
@@ -302,8 +321,5 @@ sc_plot_correlation_response_heatmap <- function(tables, meta, opts) {
   }
   sc_labels(p + ggplot2::labs(x = NULL, y = NULL), opts,
             "Correlation responses",
-            subtitle = if (length(unique(data$context)) == 1L) unique(data$context),
-            caption = cg_caption(
-              if (any(unsupported)) "Crosses mark unavailable estimates."
-            ))
+            subtitle = if (length(unique(data$context)) == 1L) unique(data$context))
 }

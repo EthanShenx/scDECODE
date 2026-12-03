@@ -35,8 +35,7 @@ figure <- ggplot(d, aes(donors, estimate, colour = scenario, shape = scenario, l
   labs(x = "Donors per species arm", y = NULL) +
   theme_scdecode(settings$base_size) +
   theme(legend.position = "bottom", panel.grid.major.x = element_blank())
-figure <- sc_labels(figure, settings, "Interior null calibration",
-  caption = "95% Wilson intervals")
+figure <- sc_labels(figure, settings, "Interior null calibration")
 
 destinations <- unlist(request$outputs, use.names = TRUE)
 save_calibration <- function() {
