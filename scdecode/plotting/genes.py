@@ -1,5 +1,7 @@
 """Gene attribution and coexpression plots, using the saved fit coordinates."""
 
+from functools import lru_cache
+from os.path import commonprefix
 from textwrap import fill
 
 import numpy as np
@@ -18,6 +20,59 @@ _SOURCE_LABELS = dict(zip(SOURCES, ("Cell type", "Cell state", "Mean expression"
 _SOURCE_LABELS["overall"] = "Overall"
 _SHORT_SOURCES = dict(zip(_SOURCE_LABELS.values(), ("Type", "State", "Mean", "Var.", "Dep.", "Overall")))
 _MEMBERSHIP = {"Other": "o", "Selected panel": "D"}
+
+
+@lru_cache(maxsize=2048)
+def _text_width(text, size):
+    return TextToPath().get_text_width_height_descent(text, FontProperties(size=size), False)[0]
+
+
+def _wrap_symbol(value, width, size):
+    """Wrap gene identifiers without losing their original characters."""
+    lines, line = [], ""
+    for char in str(value):
+        if line and _text_width(line + char, size) > width:
+            lines.append(line)
+            line = ""
+        line += char
+    return "\n".join([*lines, line])
+
+
+def _axis_names(values, width, size):
+    """Elide a shared identifier prefix/suffix only when names exceed the budget."""
+    full = list(map(str, values))
+    if not full:
+        return []
+    prefix = commonprefix(full)
+    suffix = commonprefix([name[::-1] for name in full])[::-1]
+    left = len(prefix) if len(prefix) >= 4 else 0
+    right = len(suffix) if len(suffix) >= 4 else 0
+    labels = []
+    for name in full:
+        short = name
+        if len(name) > left + right and _text_width(name, size) > width:
+            short = ("…" if left else "") + name[left:len(name)-right] + ("…" if right else "")
+        labels.append(_wrap_symbol(short, width, size))
+    return labels
+
+
+def _gene_ticks(opts, length_pt, max_width_pt, *, center=False):
+    """Keep a tick on each gene and show full labels at legible intervals."""
+    size = opts.get("base_size", 11)
+
+    def format_labels(values):
+        names = _axis_names(values, max_width_pt, size)
+        if not names:
+            return names
+        max_lines = max(name.count("\n") + 1 for name in names)
+        stride = max(1, int(np.ceil(len(names) * (1.2 * size * max_lines) / max(1, length_pt))))
+        if center and stride > 1:
+            # Leave room at either end of a heatmap for its neighboring panel.
+            count = max(1, len(names) // stride)
+            placed = {int((i + .5) * len(names) / count) for i in range(count)}
+            return [name if i in placed else "" for i, name in enumerate(names)]
+        return [name if (len(names) - 1 - i) % stride == 0 else "" for i, name in enumerate(names)]
+    return format_labels
 
 
 def _selected(data, key="panel"):
@@ -80,14 +135,26 @@ def sc_plot_source_gene_heatmap(tables, meta, opts):
     source_order = list(dict.fromkeys([*source_order, *data["source"]]))
     data["source"] = pd.Categorical(data["source"], source_order, ordered=True)
     data["coordinate"] = pd.Categorical(data["coordinate"], ["Gene attribution", "Gene-free"], ordered=True)
+    contexts = data["context"].nunique()
+    size = opts.get("base_size", 11)
+    gene_height = (opts.get("height", 5) * 72 - 5 * size) / contexts
+    if "Occupancy" in gene_order:
+        gene_height -= size * 4.7
+    ylabels = _gene_ticks(opts, gene_height, .25 * opts.get("width", 5) * 72)
+    sources_span = opts.get("width", 5) * 72 - size * 11 - min(
+        .25 * opts.get("width", 5) * 72, max(_text_width(g, size) for g in gene_order))
+    longest_source = max(_text_width(_SHORT_SOURCES.get(label, label), size) for label in source_order)
+    angle = 90 if longest_source + 4 > sources_span / len(source_order) else 0
     p = (pn.ggplot(data, pn.aes("source", "gene", fill="estimate"))
          + pn.geom_tile(color="white", size=.31)
          + pn.geom_point(data=data[data["selected"]], color="#1A292F", fill="white", shape="o", size=1.93, stroke=.25)
          + _gradient(data["estimate"], meta, "Signed\ncontribution", compact=True)
          + pn.scale_x_discrete(labels=lambda xs: [_SHORT_SOURCES.get(x, x) for x in xs])
+         + pn.scale_y_discrete(labels=ylabels)
          + theme_scdecode(opts)
-         + pn.theme(panel_grid_major=pn.element_blank(), axis_ticks=pn.element_blank(),
-                    axis_text_x=pn.element_text(rotation=25, ha="right"),
+         + pn.theme(panel_grid_major=pn.element_blank(),
+                    axis_text_x=pn.element_text(rotation=angle, ha="right" if angle else "center",
+                                                va="center" if angle else "top", rotation_mode="anchor"),
                     strip_text_y=pn.element_text(rotation=-90)))
     multi = data["context"].nunique() > 1
     if multi or data["coordinate"].nunique() > 1:
@@ -108,13 +175,15 @@ def sc_plot_source_gene_heatmap(tables, meta, opts):
 class _SourceSwatch(pn.geom_point):
     """Draw one source-colored square just outside the widest gene tick label."""
 
-    DEFAULT_PARAMS = {**pn.geom_point.DEFAULT_PARAMS, "offset_pt": 16}
+    DEFAULT_PARAMS = {**pn.geom_point.DEFAULT_PARAMS, "base_size": 11}
 
     @staticmethod
     def draw_group(data, panel_params, coord, ax, **params):
         data = coord.transform(data, panel_params)
+        width = max((_text_width(line, params["base_size"]) for label in panel_params.y.labels
+                     for line in str(label).splitlines()), default=0)
         transform = ax.get_yaxis_transform() + ScaledTranslation(
-            -params["offset_pt"] / 72, 0, ax.figure.dpi_scale_trans)
+            -(width + 15) / 72, 0, ax.figure.dpi_scale_trans)
         ax.scatter(np.zeros(len(data)), data["y"], transform=transform, clip_on=False,
                    s=np.pi * (data["size"] + data["stroke"])**2,
                    marker="s", c=data["fill"], edgecolors="black", linewidths=.4, zorder=params["zorder"])
@@ -151,20 +220,25 @@ def sc_plot_top_discordance_genes(tables, meta, opts):
     p += pn.geom_point(pn.aes(x="estimate", shape="selected"), data=data[data["estimate"] == 0],
                        size=3.77, color="#46535A", stroke=0)
     p += _gradient(data["estimate"], meta, "Signed contribution", color=True)
+    has_membership = "panel" in data and data["panel"].notna().any()
+    membership = pn.guide_legend(position="top", nrow=1) if has_membership else None
     p += pn.scale_shape_manual(values={"Other": "o", "Selected panel": (4, 0, 0)}, name="Membership",
-                               guide=pn.guide_legend(order=3) if "panel" in data and data["panel"].notna().any() else None)
-    p += pn.guides(color=pn.guide_colorbar(order=2))
+                               guide=membership)
     p += theme_scdecode(opts)
+    size = opts.get("base_size", 11)
+    panel_height = (opts.get("height", 5.1) * 72 - size * (11 if has_membership else 8)) / data["context"].nunique()
+    label_width = opts.get("width", 5) * 72 * .27
+    ylabels = _gene_ticks(opts, panel_height, label_width)
+    p += pn.scale_y_discrete(labels=ylabels)
+    p += pn.theme(legend_position="bottom", legend_title_position="top", legend_key_height=size)
     markers = data[data["dominant"].notna()]
     if not markers.empty:
-        font = FontProperties(size=opts.get("base_size", 11))
-        measure = TextToPath()
-        width = max(measure.get_text_width_height_descent(str(gene), font, False)[0]
-                    for gene in data["gene"].unique())
         colors = meta.colors("source", markers["dominant"])
         p += _SourceSwatch(pn.aes(y="gene", x=-np.inf, fill="dominant"), data=markers,
-                           inherit_aes=False, shape="s", size=2.7, color="black", stroke=.25, offset_pt=width+16)
-        p += pn.scale_fill_manual(guide=pn.guide_legend(order=1), name="Largest source", values=list(colors.values()), breaks=list(colors),
+                           inherit_aes=False, shape="s", size=2.7, color="black", stroke=.25, base_size=size)
+        cols = min(len(colors), max(1, int(opts.get("width", 5) * 72 / (size * 10))))
+        p += pn.scale_fill_manual(guide=pn.guide_legend(position="bottom", ncol=cols, byrow=True),
+                                  name="Largest source", values=list(colors.values()), breaks=list(colors),
                                   labels=lambda xs: [_SOURCE_LABELS.get(x, x) for x in xs])
         p += pn.theme(plot_margin_left=25 / (72 * opts.get("width", 5)))
     if data["context"].nunique() > 1:
@@ -272,18 +346,49 @@ def sc_plot_dependency_network(tables, meta, opts):
         raise ValueError("No evaluated gene-pair contributions match the filters")
     edges, nodes = (pd.concat(frames, ignore_index=True) for frames in zip(*layouts))
     measured = np.isfinite(nodes["attribution"])
-    nodes["label_x"] = nodes["x"] * 1.15
-    nodes["label_y"] = nodes["y"] * 1.15
-    nodes["ha"] = np.select([nodes.x < -.25, nodes.x > .25], ["right", "left"], default="center")
-    nodes["va"] = np.select([nodes.y > .25, nodes.y < -.25], ["bottom", "top"], default="center")
+    # Two columns of labels leave edge geometry clear. Keeping vertical order
+    # within each side also keeps leaders from crossing one another.
+    panels = len(layouts)
+    size = opts.get("base_size", 11)
+    panel_width = max(72, opts.get("width", 5) * 72 - 9 * size)
+    panel_height = max(30, (opts.get("height", 4) * 72 - 10 * size) / panels)
+    label_space = panel_width * .25
+    nodes["label"] = nodes["name"].map(lambda name: _wrap_symbol(name, label_space, size))
+    side = np.where(nodes["x"] < 0, -1, 1)
+    nodes["label_x"] = side * 1.10
+    nodes["line_end"] = side * 1.08
+    nodes["ha"] = np.where(side < 0, "right", "left")
+    nodes["label_y"] = np.nan
+    for _, rows in nodes.groupby([nodes["context"], side]):
+        rows = rows.sort_values("y")
+        heights = (rows["label"].str.count("\n") + 1) * size * 1.25
+        # On very dense panels, retain the most heavily connected labels that
+        # will fit. All nodes and edges remain visible and available as data.
+        if heights.sum() > panel_height:
+            block = edges[edges["context"] == rows["context"].iloc[0]]
+            strength = pd.concat([block.groupby("gene").magnitude.sum(),
+                                  block.groupby("gene_b").magnitude.sum()], axis=1).sum(axis=1)
+            priority = rows.name.map(strength).sort_values(ascending=False, kind="stable").index
+            keep = heights.loc[priority].cumsum() <= panel_height
+            rows = rows[rows.index.isin(keep[keep].index)]
+            heights = heights.loc[rows.index]
+        if rows.empty:
+            continue
+        # Position each label at the center of a band proportional to its
+        # wrapped line count; give one label its node's original y position.
+        position = rows["y"] if len(rows) == 1 else -1.20 + 2.40 * (heights.cumsum() - heights / 2) / heights.sum()
+        nodes.loc[rows.index, "label_y"] = position
+    marked = nodes.dropna(subset=["label_y"])
     p = (pn.ggplot()
          + _NetworkEdge(pn.aes("x", "y", xend="xend", yend="yend", color="estimate", linewidth="magnitude"),
                         data=edges, alpha=.65, lineend="round")
+         + pn.geom_segment(pn.aes("x", "y", xend="line_end", yend="label_y"),
+                           data=marked, color="#777777", size=.25, show_legend=False)
          + pn.geom_point(pn.aes("x", "y", fill="module", shape="selected", size="attribution"),
                          data=nodes[measured], color="#29343A", stroke=.55)
          + pn.geom_point(pn.aes("x", "y", fill="module", shape="selected"),
                          data=nodes[~measured], color="#29343A", size=2.5, stroke=.55)
-         + pn.geom_text(pn.aes("label_x", "label_y", label="name", ha="ha", va="va"), data=nodes,
+         + pn.geom_text(pn.aes("label_x", "label_y", label="label", ha="ha"), data=marked,
                         size=opts.get("base_size", 11), color="black")
          + pn.scale_fill_manual(name="Module", values=meta.colors("module", nodes["module"]),
                                 guide="legend" if nodes["module"].nunique() > 1 else None)
@@ -293,16 +398,15 @@ def sc_plot_dependency_network(tables, meta, opts):
                                 breaks=_legend_breaks, labels=_numeric_labels,
                                 guide=pn.guide_legend(position="top", nrow=1, order=2))
          + _gradient(edges["estimate"], meta, "Signed edge", color=True, compact=True)
-         + pn.guides(color=pn.guide_colorbar(position="top", direction="horizontal", order=1,
-                                              theme=pn.theme(legend_key_width=95, legend_key_height=7)),
-                     size=pn.guide_legend(nrow=1, order=3), shape=pn.guide_legend(nrow=1, order=4))
-         + pn.coord_cartesian(xlim=(-1.53,1.53), ylim=(-1.5,1.5))
+         + pn.guides(size=pn.guide_legend(position="top", nrow=1, order=3),
+                     shape=pn.guide_legend(position="bottom", nrow=1, order=4))
+         + pn.coord_cartesian(xlim=(-2.25, 2.25), ylim=(-1.24, 1.24), expand=False)
          + theme_scdecode(opts)
          + pn.theme(axis_title=pn.element_blank(), axis_text=pn.element_blank(), axis_ticks=pn.element_blank(),
-                    panel_grid_major=pn.element_blank(), legend_position="bottom", legend_box="horizontal",
+                    panel_grid_major=pn.element_blank(), axis_line=pn.element_blank(), legend_position="bottom", legend_box="horizontal",
                     legend_title_position="top", legend_key_width=10))
     if len(layouts) > 1:
-        p += pn.facet_wrap("context", labeller=pn.labeller(context=lambda x: fill(x,24)))
+        p += pn.facet_wrap("context", ncol=1, labeller=pn.labeller(context=lambda x: fill(x,48)))
     subtitle = str(nodes["context"].iloc[0]) if len(layouts) == 1 else None
     return labels(p, opts, "Gene dependence discordance", subtitle=subtitle)
 
@@ -334,13 +438,24 @@ def sc_plot_correlation_response_heatmap(tables, meta, opts):
         frame["gene"] = pd.Categorical(frame["gene"], gene_order[::-1], ordered=True)
         frame["gene_b"] = pd.Categorical(frame["gene_b"], gene_order, ordered=True)
     multi = data["context"].nunique() > 1
+    width, height = opts.get("width", 7.6) * 72, opts.get("height", 3) * 72
+    size = opts.get("base_size", 11)
+    y_width = .20 * width
+    gene_width = min(y_width, max(_text_width(str(g), size) for g in gene_order))
+    x_span = max(1, (width - gene_width - size * 10) / len(panel_order))
+    x_width = .25 * height
+    x_label_height = max(_text_width(line, size) for name in _axis_names(gene_order, x_width, size)
+                         for line in name.splitlines())
+    y_span = max(1, (height - x_label_height - size * 6) / data["context"].nunique())
     p = (pn.ggplot(data, pn.aes("gene_b", "gene", fill="estimate"))
          + pn.geom_blank(pn.aes("gene_b", "gene"), data=blanks, inherit_aes=False)
          + pn.geom_tile(color="white", size=.27)
          + pn.geom_point(data=data[unsupported], color="#516067", shape="x", size=1.5, stroke=.45)
          + _gradient(data["estimate"], meta, "Correlation response")
+         + pn.scale_x_discrete(labels=_gene_ticks(opts, x_span, x_width, center=True))
+         + pn.scale_y_discrete(labels=_gene_ticks(opts, y_span, y_width))
          + theme_scdecode(opts)
-         + pn.theme(panel_grid_major=pn.element_blank(), axis_ticks=pn.element_blank(),
+         + pn.theme(panel_grid_major=pn.element_blank(),
                     axis_text_x=pn.element_text(rotation=90, ha="right", va="center", rotation_mode="anchor"))
          + pn.facet_wrap(["context", "panel"] if multi else ["panel"], ncol=len(panel_order),
                          scales="free" if multi else "fixed", labeller=pn.labeller(context=lambda x: fill(x,24))))

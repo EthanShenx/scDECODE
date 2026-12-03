@@ -177,6 +177,9 @@ explains its visual encodings, and the saved table records the measurements.
 
 Figure text uses a single point size (11 by default), regular weight, and
 black lettering. Set `--font-size` to change the size throughout a figure.
+Python plots use full-height Matplotlib colorbars for continuous color
+scales. On dense axes, tick marks can appear between the printed labels.
+Shortened gene labels retain their full identifiers in the saved plot data.
 Gray marks unavailable estimates.
 
 The renderer writes subdirectories by category, with one '.data.json' file

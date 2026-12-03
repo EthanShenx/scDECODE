@@ -1,5 +1,7 @@
 """Held-out reporter diagnostics and supplemental Monte Carlo calibration."""
 
+import textwrap
+
 import numpy as np
 import pandas as pd
 import plotnine as pn
@@ -50,6 +52,9 @@ def sc_plot_attribution_reconstruction_pareto(tables, meta, opts):
                r"$\diamond$", r"$\triangledown$", "P", "X", "h", "H", "d", "p", "v")
     shapes = {k: symbols[i % len(symbols)] for i, k in enumerate(data.kind.unique())}
     colors = meta.colors("kind", data.kind)
+    counts = np.sort(data.loc[_finite(data["size"]), "size"].unique())
+    if len(counts) > 5:
+        counts = counts[np.linspace(0, len(counts) - 1, 5, dtype=int)]
     p = (
         pn.ggplot(data, pn.aes("coverage", "improvement"))
         + pn.geom_hline(yintercept=0, color=NEUTRAL, linetype="dashed", size=.42)
@@ -60,14 +65,14 @@ def sc_plot_attribution_reconstruction_pareto(tables, meta, opts):
         + pn.geom_point(pn.aes(size="size", color="kind", shape="kind"), alpha=.85)
         + pn.scale_color_manual(values=colors, labels=key_labels, name="Panel criterion")
         + pn.scale_shape_manual(values=shapes, labels=key_labels, name="Panel criterion")
-        + pn.scale_size_continuous(name="Genes", range=(2.6, 5.5))
+        + pn.scale_size_continuous(name="Genes", range=(2.6, 5.5), breaks=counts)
         + pn.guides(color=pn.guide_legend(order=1), shape=pn.guide_legend(order=1), size=pn.guide_legend(order=2))
         + pn.scale_x_continuous(labels=label_percent(accuracy=1), breaks=np.linspace(0, 1, 6),
                                 expand=(.025, 0, .04, 0))
         + pn.scale_y_continuous(labels=label_percent(accuracy=1))
         + pn.expand_limits(x=[0, 1], y=[0, 0])
         + theme_scdecode(opts)
-        + pn.labs(x="Direct molecular discordance retained", y="Reporter error reduction versus design baseline")
+        + pn.labs(x="Direct molecular discordance retained", y="Reporter error reduction\nversus design baseline")
     )
     if data.comparison.nunique() > 1:
         p += pn.facet_wrap(["comparison", "phase"])
@@ -86,6 +91,15 @@ def sc_plot_observed_reconstructed(tables, meta, opts):
     data["source"] = _translated(data.source, _SOURCE)
     data["panel"] = _translated(data.panel, _PANEL)
     data["improvement"] = data.get("improvement", np.nan)
+    groups = ["comparison", "panel", "source"]
+    notes = data.loc[_finite(data.improvement), [*groups, "improvement"]].drop_duplicates()
+    notes = notes.loc[~notes.duplicated(groups, keep=False)].copy()
+    notes["label"] = notes.improvement.map(lambda value: f"{100*value:.1f}% error reduction")
+    data = data.merge(notes[[*groups, "label"]], on=groups, how="left")
+    data["panel"] = data.panel.fillna("Unspecified panel").map(lambda name: textwrap.fill(str(name), width=20))
+    # Put the diagnostic in the facet header so it cannot hide predictions.
+    labeled = data.label.notna()
+    data.loc[labeled, "panel"] += "\n" + data.loc[labeled, "label"]
     baseline = data.loc[_finite(data.baseline)]
     series = ["Selected panel", "Design baseline"]
     curves = data.assign(series=series[0], predicted=data.reconstructed)
@@ -93,17 +107,9 @@ def sc_plot_observed_reconstructed(tables, meta, opts):
     if not baseline.empty:
         curves = pd.concat([curves, baseline.assign(series=series[1], predicted=baseline.baseline)], ignore_index=True)
     curves["series"] = pd.Categorical(curves.series, categories=present, ordered=True)
-    groups = ["comparison", "panel", "source"]
-    notes = data.loc[_finite(data.improvement), [*groups, "improvement"]].drop_duplicates()
-    notes = notes.loc[~notes.duplicated(groups, keep=False)].copy()
-    notes["label"] = notes.improvement.map(lambda value: f"{100*value:.1f}% error reduction")
     values = np.r_[0, curves.observed, curves.predicted]
     pad = max(np.ptp(values) * .07, 1e-6)
     limits = (values.min() - pad, values.max() + pad)
-    # Position the annotation just inside the top left of each square panel.
-    span = limits[1] - limits[0]
-    notes["x"] = limits[0] + .03 * span
-    notes["y"] = limits[1] - .018 * span
     colors = meta.colors("reporter_series", series)
     marker_fills = {series[0]: colors[series[0]], series[1]: "none"}
     p = (
@@ -112,20 +118,20 @@ def sc_plot_observed_reconstructed(tables, meta, opts):
         + pn.geom_segment(pn.aes(x="observed", xend="observed", y="baseline", yend="reconstructed"),
                           data=baseline, inherit_aes=False, color=NEUTRAL, alpha=.24, size=.42)
         + pn.geom_point(size=2.2)
-        + pn.geom_text(pn.aes("x", "y", label="label"), data=notes, inherit_aes=False, ha="left", va="top",
-                       color="black", size=opts.get("base_size", 11))
         + pn.scale_color_manual(name="", values=[colors[k] for k in present], breaks=present)
         + pn.scale_fill_manual(name="", values=[marker_fills[k] for k in present], breaks=present)
         + pn.scale_x_continuous(breaks=breaks_extended(n=4))
         + pn.scale_y_continuous(breaks=breaks_extended(n=4))
         + pn.coord_equal(xlim=limits, ylim=limits, expand=False)
         + theme_scdecode(opts)
-        + pn.labs(x="Observed", y="Predicted", color="", fill="") + pn.theme(legend_title=pn.element_blank())
+        + pn.labs(x="Observed", y="Predicted", color="", fill="")
+        + pn.theme(legend_title=pn.element_blank(), legend_position="bottom", panel_spacing_x=.025)
     )
     facets = (["comparison"] if data.comparison.nunique() > 1 else []) + ["panel"]
     if set(data.source) != {"Overall"}:
         facets.append("source")
-    return labels(p + pn.facet_wrap(facets), opts, "Held-out reporter discordance")
+    columns = max(1, min(3, int(opts.get("width", 8) / 2.1)))
+    return labels(p + pn.facet_wrap(facets, ncol=columns), opts, "Held-out reporter discordance")
 
 
 def sc_plot_null_calibration(tables, meta, opts):

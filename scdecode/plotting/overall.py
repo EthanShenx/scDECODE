@@ -7,8 +7,10 @@ import textwrap
 import numpy as np
 import pandas as pd
 import plotnine as pn
+from matplotlib.artist import Artist
 from matplotlib.colors import to_rgb
 from matplotlib.transforms import ScaledTranslation
+from mizani.breaks import breaks_extended
 from mizani.labels import label_percent
 
 from .cells import display_label
@@ -70,6 +72,86 @@ def _factor(series, levels, names=None):
     return factor.rename_categories(names) if names is not None else factor
 
 
+class _LabelColumn(Artist):
+    """Position ranked callouts after Matplotlib knows the final panel bounds."""
+
+    def __init__(self, ax, data, side, fontsize):
+        super().__init__()
+        self.side = side
+        self.notes = []
+        for row in data.itertuples():
+            note = ax.text(0, 0, row.label, transform=ax.transAxes, ha="left" if side == "left" else "right",
+                           va="center", fontsize=fontsize, color="black")
+            leader, = ax.plot([], [], transform=ax.transAxes, scalex=False, scaley=False,
+                              color="#999999", linewidth=.5)
+            note.set_in_layout(False)
+            self.notes.append((note, leader, row.label, (row.x, row.y)))
+
+    def draw(self, renderer):
+        ax = self.axes
+        width = .38 * ax.bbox.width
+        bottom, top = .10 * ax.bbox.height, .90 * ax.bbox.height
+        selected = []
+        available = top - bottom
+        for note, leader, label, point in self.notes:
+            # Wrap by actual device metrics. Long ortholog names and gene pairs
+            # can require different line counts at the same nominal font size.
+            note.set_visible(False)
+            leader.set_visible(False)
+            font = note.get_fontproperties()
+            line = renderer.points_to_pixels(note.get_fontsize() * 1.20)
+            chars = max(1, min(len(label), int(width / (.48 * line))))
+            while True:
+                lines = textwrap.wrap(label, width=chars)
+                widest = max((renderer.get_text_width_height_descent(s, font, False)[0] for s in lines), default=0)
+                if widest <= width or chars == 1:
+                    break
+                chars -= 1
+            needed = line * len(lines) + renderer.points_to_pixels(2)
+            if needed > available or widest > width:
+                continue
+            note.set_text("\n".join(lines))
+            note.set_visible(True)
+            px, py = ax.transAxes.inverted().transform(ax.transData.transform(point))
+            selected.append((note, leader, px, py * ax.bbox.height, needed, widest))
+            available -= needed
+        selected.sort(key=lambda item: item[3])
+        centers = []
+        for _, _, _, target, needed, _ in selected:
+            center = max(target, bottom + needed / 2)
+            centers.append(center)
+            bottom = center + needed / 2
+        for (note, leader, px, py, needed, widest), center in zip(reversed(selected), reversed(centers)):
+            center = min(center, top - needed / 2)
+            x = .025 if self.side == "left" else .975
+            note.set_position((x, center / ax.bbox.height))
+            edge = (widest + renderer.points_to_pixels(2)) / ax.bbox.width
+            leader.set_data([x + edge if self.side == "left" else x - edge, px],
+                            [center / ax.bbox.height, py / ax.bbox.height])
+            leader.set_visible(True)
+            top = center - needed / 2
+
+
+class _ResponseCallouts(pn.geom_text):
+    @staticmethod
+    def draw_group(data, panel_params, coord, ax, **params):
+        if data.empty:
+            return
+        data = coord.transform(data, panel_params)
+        # Split near the panel midpoint while keeping the original ranking
+        # within each column in case a user requests more labels than fit.
+        left = set(data.sort_values(["x", "label"], kind="stable").index[:(len(data) + 1) // 2])
+        for side, rows in (("left", data.loc[data.index.isin(left)]),
+                           ("right", data.loc[~data.index.isin(left)])):
+            if not rows.empty:
+                artist = _LabelColumn(ax, rows, side, data["size"].iloc[0])
+                artist.set_zorder(params["zorder"] - .2)
+                for note, leader, _, _ in artist.notes:
+                    leader.set_zorder(params["zorder"] - .1)
+                    note.set_zorder(params["zorder"])
+                ax.add_artist(artist)
+
+
 def sc_plot_disease_response_concordance(tables, meta, opts):
     defaults = dict(cell_type="", state="", gene="", gene_b="", component="", highlight=False, scale="")
     d = _table(tables, "responses", defaults)
@@ -96,23 +178,6 @@ def sc_plot_disease_response_concordance(tables, meta, opts):
     limit = 1.12 * _symmetric(d[["response_a", "response_b"]].to_numpy().ravel())
     xlimit = 1.35 * limit
     notes = d.loc[selected.index].copy()
-    notes["label_x"] = notes["label_y"] = np.nan
-    notes["align"] = "left"
-    for _, block in notes.groupby(_context(notes, fields + ["scale"], "Response"), sort=False):
-        horizontal = block.sort_values(["response_a", "point_label"], kind="stable")
-        middle = (len(horizontal) + 1) // 2
-        for side, half in ((-1, horizontal.iloc[:middle]), (1, horizontal.iloc[middle:])):
-            half = half.sort_values(["response_b", "point_label"], kind="stable")
-            if half.empty:
-                continue
-            room = .82 * limit
-            gap = min(2 * room / max(1, len(half) - 1), .2 * limit)
-            floor = -room + gap * np.arange(len(half))
-            offset = np.maximum.accumulate(np.maximum(0, half.response_b.to_numpy() - floor))
-            notes.loc[half.index, "label_y"] = floor + np.minimum(offset, room - floor[-1])
-            notes.loc[half.index, "label_x"] = side * .62 * limit
-            notes.loc[half.index, "align"] = "right" if side < 0 else "left"
-
     quadrants = pd.DataFrame({"x": np.array([-1, 1, -1, 1]) * xlimit * .96,
                               "y": np.array([1, 1, -1, -1]) * limit * .94,
                               "align": ["left", "right"] * 2, "text": ["− / +", "+ / +", "− / −", "+ / −"]})
@@ -120,13 +185,10 @@ def sc_plot_disease_response_concordance(tables, meta, opts):
          + pn.geom_hline(yintercept=0, color=NEUTRAL, size=.38)
          + pn.geom_vline(xintercept=0, color=NEUTRAL, size=.38)
          + pn.geom_abline(slope=1, intercept=0, color="#575757", linetype="dashed", size=.45)
-         + pn.geom_segment(pn.aes(xend="label_x", yend="label_y"), notes, color="#B3B3B3", size=.25,
-                           show_legend=False)
          + pn.geom_point(pn.aes(color="highlight_group", shape="highlight_group"), size=1.9, alpha=.83)
          + pn.geom_text(pn.aes("x", "y", label="text", ha="align"), quadrants, inherit_aes=False,
                         size=opts["base_size"], show_legend=False)
-         + pn.geom_text(pn.aes("label_x", "label_y", label="point_label", ha="align"), notes,
-                        size=opts["base_size"], show_legend=False)
+         + _ResponseCallouts(pn.aes(label="point_label", group=1), notes, size=opts["base_size"], show_legend=False)
          + pn.scale_color_manual(colors, name="")
          + pn.scale_shape_manual(dict(zip(group_names, ["o", "^"])), name="")
          + pn.coord_fixed(xlim=(-xlimit, xlimit), ylim=(-limit, limit))
@@ -204,7 +266,12 @@ def sc_plot_baseline_calibration(tables, meta, opts):
     colors = meta.colors("species", d.species.unique())
     symbols = ["o", "^", "s", "D", "+", "x"]
     markers = {name: symbols[i % len(symbols)] for i, name in enumerate(colors)}
-    rows = "context" if d.context.nunique() > 1 else None
+    n_contexts = max(1, d.context.nunique())
+    rows = "context" if n_contexts > 1 else None
+    # Each context has its own y scale. Budget the ticks per row, leaving
+    # room above and below adjoining panels for the extreme tick labels.
+    row_points = max(0, opts["height"] * 72 - 6 * opts["base_size"]) / n_contexts
+    nticks = max(2, min(5, int(row_points / (1.7 * opts["base_size"]))))
     p = (pn.ggplot(summary, pn.aes("stage", "estimate", color="species", group="group_id"))
          + pn.geom_point(pn.aes("stage", "value", color="species"), individual, inherit_aes=False, size=1.25,
                          alpha=.27, position=_CalibrationJitter(width=.055, height=0, random_state=7), show_legend=False)
@@ -212,12 +279,14 @@ def sc_plot_baseline_calibration(tables, meta, opts):
          + pn.geom_errorbar(pn.aes(ymin="lower", ymax="upper"), intervals, width=.07, size=.53)
          + pn.geom_point(pn.aes(shape="species"), size=2.65)
          + pn.scale_color_manual(colors, name="") + pn.scale_shape_manual(markers, name="")
-         + pn.scale_linetype_discrete(name="") + pn.scale_x_discrete(expand=(0, .19))
+         + pn.scale_linetype_discrete(name="") + pn.scale_x_discrete(expand=(0, .22))
+         + pn.scale_y_continuous(breaks=breaks_extended(n=nticks))
          + _CalibrationGrid(rows=rows, cols="panel", scales="free", drop=False,
                             labeller=pn.labeller(context=lambda s: textwrap.fill(s, width=19, break_long_words=False)))
          + pn.labs(x="", y=units[0] if len(units) == 1 else "Profile estimate")
          + theme_scdecode(opts) + pn.theme(strip_text_y=pn.element_text(rotation=0, ha="left"),
-                                           panel_spacing_x=.035, legend_title=pn.element_blank()))
+                                           panel_spacing_x=.035, panel_spacing_y=opts["base_size"] / (72 * opts["width"]),
+                                           legend_title=pn.element_blank()))
     return labels(p, opts, "Baseline calibration")
 
 
@@ -240,7 +309,11 @@ class _OffsetText(pn.geom_text):
 def _signed_value(x):
     if not np.isfinite(x):
         return "×"
-    return format(Decimal(f"{x:+.3g}"), "+f") if x else "0"
+    if not x:
+        return "0"
+    if abs(x) < .001 or abs(x) >= 10000:
+        return f"{x:+.2e}".replace("e-0", "e−").replace("e+0", "e")
+    return format(Decimal(f"{x:+.3g}"), "+f")
 
 
 def sc_plot_source_waterfall(tables, meta, opts):
@@ -288,9 +361,9 @@ def sc_plot_source_waterfall(tables, meta, opts):
                            color="#666666", size=.55)
          + _OffsetText(pn.aes("position", "end", label="text", font_offset="offset"), size=opts["base_size"])
          + pn.scale_fill_manual(colors, guide=None) + pn.scale_x_continuous(breaks=ticks, labels=[steps[i-1] for i in ticks])
-         + pn.scale_y_continuous(expand=(.17, 0, .20, 0)) + pn.labs(x="", y="Signed contribution to squared discordance")
+         + pn.scale_y_continuous(expand=(.17, 0, .23, 0)) + pn.labs(x="", y="Contribution to squared discordance")
          + theme_scdecode(opts) + pn.theme(axis_text_x=pn.element_text(rotation=90, ha="right", va="center", rotation_mode="anchor")))
-    return labels(_facets(p, d, ["panel"], ncol=1), opts, "Source contribution waterfall")
+    return labels(_facets(p, d, ["panel"], ncol=1), opts, "Source contributions")
 
 
 def _tile_labels(p, data, scale, opts):
@@ -311,14 +384,21 @@ def sc_plot_cell_type_source_heatmap(tables, meta, opts):
     d["context"] = _factor(d.context, list(reversed(d.context.unique())))
     d["state_level"] = np.where(d.state.fillna("").isin(["", "overall", "all"]), "Cell type", "Cell state")
     src = _source_levels(d.source)
-    d["source"] = _factor(d.source, src, [textwrap.fill(_source_label(s), width=12, break_long_words=False) for s in src])
+    d["source"] = _factor(d.source, src)
+    # Shorten tick labels only when the full terms would compete for space
+    # with adjacent columns. Leave the source keys in their original order.
+    available_pt = (opts["width"] * 72 - 14 * opts["base_size"]) / max(1, len(src))
+    compact = available_pt < 6.5 * opts["base_size"]
+    ticks = [SOURCE_SHORT.get(s, s) if compact else textwrap.fill(_source_label(s), width=10, break_long_words=False)
+             for s in src]
     limit = _symmetric(d.estimate)
     d["text"] = [f"{v:.2f}" if np.isfinite(v) else "×" for v in d.estimate]
     d["text"] = d.text.replace("-0.00", "0.00")
     scale = brewer_gradient(meta.diverging, limits=(-limit, limit), na_value=NEUTRAL,
                                     labels=lambda vals: [f"{v:.2f}" for v in vals],
-                                    name="Signed\ncontribution\nto squared\ndiscordance")
-    p = (pn.ggplot(d, pn.aes("source", "context")) + pn.scale_y_discrete(labels=lambda vals: [display_label(v) for v in vals])
+                                    name="Signed contribution")
+    p = (pn.ggplot(d, pn.aes("source", "context")) + pn.scale_x_discrete(breaks=src, labels=ticks)
+         + pn.scale_y_discrete(labels=lambda vals: [display_label(v) for v in vals])
          + pn.geom_tile(pn.aes(fill="estimate"), color="white", size=.42) + scale + pn.labs(x="", y="")
          + theme_scdecode(opts))
     if len(d) / max(1, d.comparison.nunique()) <= 120:
@@ -354,7 +434,15 @@ def sc_plot_source_interaction_heatmap(tables, meta, opts):
     keys = _source_levels(pd.concat([d.source_a, d.source_b]))
     d["first"] = _factor(d.source_a, keys, [SOURCE_SHORT.get(k, k) for k in keys])
     d["second"] = _factor(d.source_b, keys[::-1], list(map(_source_label, keys[::-1])))
-    d["text"] = [f"{v:.2g}" if np.isfinite(v) else "×" for v in d.estimate]
+    def tile_number(v):
+        if not np.isfinite(v):
+            return "×"
+        if 0 < abs(v) < .001:
+            mantissa, exponent = f"{v:.1e}".split("e")
+            return f"{float(mantissa):g}e{int(exponent)}"
+        return f"{v:.2g}"
+
+    d["text"] = d.estimate.map(tile_number)
     limit = _symmetric(d.estimate)
     if "norm squared" in heading:
         scale = brewer_gradient(meta.sequential, limits=(0, limit), na_value=NEUTRAL, name="Squared norm")
@@ -363,7 +451,7 @@ def sc_plot_source_interaction_heatmap(tables, meta, opts):
         scale = brewer_gradient(meta.diverging, limits=(-limit, limit), na_value=NEUTRAL, name=key)
     p = (pn.ggplot(d, pn.aes("first", "second")) + pn.geom_tile(pn.aes(fill="estimate"), color="white", size=.58)
          + scale + pn.coord_equal() + pn.labs(x="", y="") + theme_scdecode(opts)
-         + pn.theme(legend_position="bottom", panel_grid=pn.element_blank()))
+         + pn.theme(panel_grid=pn.element_blank()))
     return labels(_facets(_tile_labels(p, d, scale, opts), d, ["comparison"]), opts, "Pairwise source interactions")
 
 
@@ -374,16 +462,15 @@ def sc_plot_source_higher_order_interactions(tables, meta, opts):
     ordered = d.sort_values(["order", "estimate"], ascending=False, kind="stable").term_label.unique()
     d["term_label"] = _factor(d.term_label, list(reversed(ordered)))
     d["order_label"] = d.order.map(lambda v: f"Order {v:g}")
-    values = np.r_[0, d.loc[np.isfinite(d.estimate), "estimate"]]
-    bounds = np.array([values.min(), values.max()])
-    breaks = np.unique(np.r_[0, bounds[abs(bounds) > .17 * np.ptp(bounds)]])
+
     columns = ["comparison", "order_label"] if d.comparison.nunique() > 1 else ["order_label"]
     color = meta.colors("interaction", ["Estimate"])["Estimate"]
     p = (pn.ggplot(d, pn.aes("estimate", "term_label"))
          + pn.geom_vline(xintercept=0, color="#ADADAD", size=.4)
          + pn.geom_segment(pn.aes(x=0, xend="estimate", yend="term_label"), color="#BABABA", size=.55)
          + pn.geom_point(color=color, size=1.8)
-         + pn.scale_x_continuous(breaks=breaks, labels=[f"{v:.2g}" for v in breaks])
+         + pn.scale_x_continuous(breaks=breaks_extended(n=5),
+                                 labels=lambda values: [f"{v:.3g}" for v in values])
          + pn.labs(x="Squared norm" if "norm squared" in statistic else "Signed projection", y="")
          + pn.facet_grid(rows=columns, scales="free_y", space="free_y") + theme_scdecode(opts)
          + pn.theme(panel_grid_major_y=pn.element_blank(), strip_text_y=pn.element_text(rotation=0)))
@@ -420,6 +507,15 @@ def sc_plot_source_forest(tables, meta, opts):
          + pn.guides(shape=pn.guide_legend(override_aes={"fill": ["black" if s == support[0] else "none" for s in observed]}))
          + pn.labs(x="Signed share of squared discordance" if shares else "Signed contribution to squared discordance", y="")
          + theme_scdecode(opts) + pn.theme(legend_title=pn.element_blank()))
-    if shares:
-        p += pn.scale_x_continuous(labels=label_percent())
+    # Express small/large estimates in a common unit printed once, rather
+    # than repeating the same exponent at every tick in a narrow panel.
+    maximum = max(abs(bounds))
+    multiplier = 1.0
+    if not shares and maximum and (maximum < .001 or maximum >= 10000):
+        exponent = int(np.floor(np.log10(maximum)))
+        multiplier = 10.0 ** exponent
+        power = str(exponent).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
+        p += pn.labs(x=f"Signed contribution (×10{power})")
+    tick_labels = label_percent() if shares else lambda values: [f"{v / multiplier:.4g}" for v in values]
+    p += pn.scale_x_continuous(breaks=breaks_extended(n=4), labels=tick_labels)
     return labels(_facets(p, d, ["context"]), opts, "Source contribution forest")

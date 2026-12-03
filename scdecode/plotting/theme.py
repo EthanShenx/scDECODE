@@ -32,6 +32,7 @@ def clean_text(value):
     return re.sub(r"\s*·\s*", ", ", value) if isinstance(value, str) else value
 
 
+
 def palette_names(opts):
     def canonical(value):
         try:
@@ -80,6 +81,7 @@ def brewer_gradient(colors, *, aesthetic="fill", **kwargs):
     factory = scale_fill_gradientn if aesthetic == "fill" else scale_color_gradientn
     scale = factory(colors=colors, **kwargs)
     scale.palette = palette
+    scale.scdecode_colorbar = True
     return scale
 
 
@@ -143,6 +145,11 @@ def theme_scdecode(opts):
     return theme_classic(base_size=size) + theme(
         figure_size=(width, height), dpi=opts.get("dpi", 300), svg_usefonts=True,
         text=text, axis_text=text, axis_title=text, legend_text=text, legend_title=text,
+        axis_text_x=element_text(margin={"t": 3}),
+        axis_text_y=element_text(margin={"r": 3}),
+        axis_line=element_line(color="#252A30", size=.5),
+        axis_ticks_major=element_line(color="#252A30", size=.5),
+        axis_ticks_length_major=3.5, axis_ticks_minor=element_blank(),
         strip_text=text, strip_text_y=element_text(rotation=-90),
         plot_title=element_text(size=size, ha="left", margin={"b": 4}),
         plot_subtitle=element_text(size=size, ha="left", margin={"b": 5}),

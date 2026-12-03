@@ -44,6 +44,18 @@ PLOTS = {
 
 CATEGORIES = tuple(dict.fromkeys(spec.category for spec in PLOTS.values()))
 PLOT_VIEWS = ("type", "group", "donor", "all-sources")
+_PYTHON_PLOT_SIZES = {
+    "disease-response-concordance": (6.0, 5.0),
+    "baseline-calibration": (8.6, 4.8),
+    "source-waterfall": (4.4, 4.5),
+    "cell-type-source-heatmap": (7.2, 3.35),
+    "source-interaction-heatmap": (6.5, 4.7),
+    "cell-composition": (5.8, 4.6),
+    "source-gene-heatmap": (6.2, 5.8),
+    "top-discordance-genes": (7.0, 6.2),
+    "dependency-network": (7.1, 5.7),
+    "correlation-response-heatmap": (8.6, 3.7),
+}
 
 
 class VisualizationError(RuntimeError):
@@ -314,11 +326,15 @@ def plot(
             skipped[name] = f"Saved {spec.table} lacks {', '.join(sorted(absent))}."
             continue
         directory = destination / spec.category
+        default_size = (spec.width, spec.height)
+        if backend == "python":
+            default_size = _PYTHON_PLOT_SIZES.get(name, default_size)
         opts = {"title": title, "subtitle": subtitle, "caption": caption, "base_size": base_size,
                 **palette_options,
                 "x_label": x_label, "y_label": y_label,
                 "top_genes": top_genes, "view": view, "statistic": statistic, "dpi": dpi,
-                "width": spec.width if width is None else width, "height": spec.height if height is None else height}
+                "width": default_size[0] if width is None else width,
+                "height": default_size[1] if height is None else height}
         jobs.append({"name": name, "data": selected, "opts": opts, "category": spec.category,
                      "outputs": {fmt: str((directory / f"{name}.{fmt}").resolve()) for fmt in formats}})
     if plot_type is not None and not jobs:

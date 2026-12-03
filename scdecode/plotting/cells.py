@@ -6,6 +6,7 @@ import textwrap
 import numpy as np
 import pandas as pd
 import plotnine as pn
+from mizani.breaks import breaks_extended
 from mizani.labels import label_percent
 
 from .theme import labels, theme_scdecode
@@ -55,7 +56,17 @@ def _shapes(values):
 
 
 def _wrapped(width):
-    return lambda value: textwrap.fill(str(value), width=width, break_long_words=False, break_on_hyphens=False)
+    def wrap(value):
+        return "\n".join(textwrap.fill(line, width=width, break_long_words=False, break_on_hyphens=False)
+                         for line in str(value).splitlines())
+    return wrap
+
+
+def _donor_tick_labels(values):
+    # Leave every tick at its sample position and thin text on crowded axes.
+    longest = max((len(str(value)) for value in values), default=0)
+    stride = max(1, (len(values) + 9) // 10, (longest + 17) // 18)
+    return [value if i % stride == 0 else "" for i, value in enumerate(values)]
 
 
 def sc_plot_cell_state_embedding(tables, meta, opts):
@@ -104,9 +115,11 @@ def sc_plot_cell_state_embedding(tables, meta, opts):
         + pn.geom_point(size=.83, stroke=.2, alpha=.69, color="#29343A")
         + pn.scale_fill_manual(values=palette, name=legend, labels=lambda xs: [display_label(x) for x in xs])
         + pn.scale_shape_manual(values=_shapes(data.point_symbol), name=legend if same_hue else "Assignment")
+        + pn.scale_x_continuous(breaks=breaks_extended(n=3))
+        + pn.scale_y_continuous(breaks=breaks_extended(n=3))
         + pn.guides(fill="none" if same_hue else fill_guide, shape=shape_guide)
         + theme_scdecode(opts)
-        + pn.theme(panel_grid_major=pn.element_blank(), axis_text=pn.element_blank(), axis_ticks=pn.element_blank())
+        + pn.theme(panel_grid_major=pn.element_blank())
     )
     if multiple:
         extent = []
@@ -148,30 +161,33 @@ def sc_plot_cell_composition(tables, meta, opts):
         block = {key: f"Category group {i // 12 + 1:02d}" for i, key in enumerate(chromatic)}
         default = "Category group 01" if chromatic else "Unresolved"
         data["display_block"] = [block.get(key, default) for key in data.category]
-        key_labels = {key: display_label(f"{key} ({block.get(key, default)})") for key in keys}
-    else:
-        key_labels = {key: display_label(key) for key in keys}
-    data["arm"] = data.species + " " + data.condition.astype(str)
+    key_labels = {key: _wrapped(21)(display_label(key)) for key in keys}
+    data["arm"] = data.species.map(_wrapped(16)) + "\n" + data.condition.astype(str)
     p = pn.ggplot(data, pn.aes("column", "fraction", fill="category"))
     if len(colors) == 2 and len(set(colors.values())) == 1:
         p += pn.geom_col(pn.aes(linetype="category"), width=.82, color="#222B31", size=.34, na_rm=True)
         p += pn.scale_linetype_manual(values=dict(zip(keys, ["solid", "dashed"])), labels=key_labels, name="Cell type")
     else:
         p += pn.geom_col(width=.82, color="white", size=.15, na_rm=True)
-    max_columns = data.groupby(["species", "condition"], observed=True).column.nunique().max()
-    angle = 50 if max_columns > 8 else 30 if max_columns > 4 else 0
     p += pn.scale_fill_manual(values=colors, labels=key_labels, name="Cell type")
     p += pn.scale_y_continuous(labels=label_percent(), breaks=np.linspace(0, 1, 5), expand=(0, 0, .06, 0))
     p += pn.coord_cartesian(ylim=(0, 1))
     p += theme_scdecode(opts)
-    p += pn.theme(axis_text_x=pn.element_text(rotation=angle, ha="right" if angle else "center"),
-                  panel_grid_major_x=pn.element_blank())
     facets = ["arm"]
     if blocks or data.comparison.nunique() > 1:
         facets = ["context", "display_block", "species", "condition"] if blocks else ["context", "species", "condition"]
+    group_sizes = data.groupby(facets, observed=True).column.transform("nunique")
+    longest = data.column.str.len().max()
+    rotate = view == "donor" and (group_sizes.max() > 4 or longest > 8)
+    if view == "donor":
+        p += pn.scale_x_discrete(labels=_donor_tick_labels)
+    p += pn.theme(axis_text_x=pn.element_text(rotation=90 if rotate else 0, ha="center", va="top"),
+                  panel_grid_major_x=pn.element_blank(), panel_spacing_x=.035)
+    if blocks:
+        p += pn.guides(fill=pn.guide_legend(ncol=2)) + pn.theme(legend_position="bottom")
     # ggplot2 pads a discrete axis by .6 on each side, including panels with
     # just one bar. Mizani otherwise expands such singleton axes by .5.
-    singleton = data.groupby(facets, observed=True).column.transform("nunique") == 1
+    singleton = group_sizes == 1
     if singleton.any():
         panels = data.loc[singleton, facets].drop_duplicates()
         bounds = pd.concat([panels.assign(edge=.4), panels.assign(edge=1.6)], ignore_index=True)

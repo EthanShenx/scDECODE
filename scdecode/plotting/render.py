@@ -14,6 +14,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from .colorbars import draw_with_colorbars
 from .theme import PaletteMeta, clean_text, palette_names
 
 _MODULES = {"overall": "overall", "decomposition": "overall", "landscape": "cells",
@@ -50,7 +51,7 @@ def render_job(job, meta):
     directory.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=directory) as temp, mpl.rc_context({"svg.fonttype": "none", "pdf.fonttype": 42}):
         try:
-            figure = plot.draw(show=False)
+            figure = draw_with_colorbars(plot, job["opts"])
             for fmt, path in dest.items():
                 figure.savefig(Path(temp) / path.name, format=fmt, dpi=job["opts"]["dpi"], facecolor="white")
             for path in dest.values():
