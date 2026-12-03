@@ -1,27 +1,29 @@
 # Visualize saved scDECODE analyses
 
-The visualization backend uses system R. The Python CLI and API prepare
-plot-specific data, filters, and configuration. R handles styling, figure
-composition, vector and raster export, and an HTML gallery. Rendering reads
-saved estimates and does not fit or bootstrap the statistical model.
+The CLI and Python API render saved estimates with plotnine and Matplotlib
+by default. All 15 built-in plot types also have a ggplot2 implementation.
+Both backends use the same plotting data, filters, and display options and
+export PDF, SVG, PNG, and a browsable HTML gallery.
 
 ## Installation
 
-The core estimator installs independently of R. On this workspace the default
-executable is '/usr/local/bin/Rscript' (R 4.4.0). Use '--rscript' or the
-'rscript' API argument to choose another system R installation.
+Installing the Python package also installs the default plotting dependencies.
+Use `--backend r` on the CLI or `backend="r"` in Python to select ggplot2.
+An explicit `--rscript` or Python `rscript` path also selects R when the
+backend is omitted. The R backend locates `Rscript` on `PATH` or uses the path
+in `SCDECODE_RSCRIPT`.
 
 ```sh
 /usr/local/bin/Rscript --vanilla -e 'install.packages(c("ggplot2", "jsonlite", "RColorBrewer", "svglite", "ragg"), repos = "https://cloud.r-project.org")'
 ```
 
-For exact dependency reproduction, the gallery was tested with ggplot2 4.0.1,
+The R backend was tested with ggplot2 4.0.1,
 jsonlite 2.0.0, RColorBrewer 1.1.3, svglite 2.2.1, and ragg 1.4.0.
-The first three are required. 'svglite' is required for SVG. PNG uses 'ragg'
+The first three are required. `svglite` is required for SVG. PNG uses `ragg`
 when present, and falls back to the system R PNG device. PDF uses Cairo when
-available. Every rendered plot records the R version and installed package
+available. Every rendered plot records its backend and package
 versions in its configuration. Dependencies may be installed in an isolated R
-library by setting 'R_LIBS_USER' before invoking the CLI.
+library by setting `R_LIBS_USER` before invoking the CLI.
 
 ## Figure notes in R
 
@@ -51,6 +53,7 @@ help(scdecode_palettes, package = "scdecodePlots",
 scdecode plot --list
 scdecode plot --results results --category decomposition --format pdf
 scdecode plot --results results --all --format svg --format png --dpi 600
+scdecode plot --results results --type source-waterfall --backend r --format svg
 scdecode plot --results results --type correlation-response-heatmap \
   --cell-type keratinocyte --state basal_like --module 'Module 2'
 scdecode plot --results results --type cell-composition --view donor \
@@ -91,8 +94,8 @@ print(report.rendered, report.skipped, report.gallery)
 
 ## Choose a color palette
 
-Set `--palette` to any name in your installed RColorBrewer catalog to use it
-throughout a figure or gallery. For example, this renders the saved figures
+Set `--palette` to any ColorBrewer palette name to use it throughout a figure
+or gallery. For example, this renders the saved figures
 using `Set2` for categories and unsigned values, and `BrBG` for signed values.
 
 ```sh
@@ -105,8 +108,8 @@ scdecode plot --results results --all --format png --palette Set2 --diverging-pa
 | Signed values such as source contributions in a heatmap | `RdBu` (blue for negative, red for positive) | `--diverging-palette` | `diverging_palette` |
 | Unsigned values such as squared interaction norms | `Blues` (light to dark) | `--sequential-palette` | `sequential_palette` |
 
-A scale-specific choice overrides `--palette` for that scale. All four
-options accept qualitative, diverging and sequential Brewer names. For example,
+A scale-specific choice overrides `--palette` for that scale. Both backends
+accept all 35 qualitative, diverging and sequential Brewer palettes. For example,
 in Python use `plot("results", all_plots=True, palette="Set2", diverging_palette="BrBG")`.
 To browse swatches in R, run `RColorBrewer::display.brewer.all()`. To list
 palette names and their native color counts, print `RColorBrewer::brewer.pal.info`.
@@ -127,8 +130,8 @@ cohort archive, generate the bundle first with the commented command below. [Pso
 case_dir=results/psoriasis/scsaid-analysis
 bundle="$case_dir/fit.plot-data.json"
 # python -m experiments.psoriasis --input data/psoriasis_subset.npz --output "$case_dir/fit.json" --plot-data "$bundle"
-scdecode plot --results "$bundle" --all --view group --format png --output "$case_dir/figures"
-scdecode plot --results "$bundle" --type cell-composition --view donor --subtitle '' --caption '' --format png --output "$case_dir/replicate-composition"
+scdecode plot --results "$bundle" --all --view group --backend r --format png --output "$case_dir/figures"
+scdecode plot --results "$bundle" --type cell-composition --view donor --backend r --subtitle '' --caption '' --format png --output "$case_dir/replicate-composition"
 ```
 
 Install the optional R package with `install.packages("shiny")`, then run
@@ -180,10 +183,10 @@ The renderer writes subdirectories by category, with one '.data.json' file
 and one '.plot.json' file per figure. The data file contains the submitted
 rows after Python filtering. Presentation settings such as 'top_genes'
 remain in the configuration. The 'manifest.json' and 'index.html' describe
-the current invocation. For example, a rendered source waterfall can be
-repeated directly from 'source-waterfall.data.json' with '--type source-waterfall'
-and the recorded settings. Packaged R functions serve as the reusable
-plotting script.
+the current invocation. The default output directory is `figures-python` for
+Python and `figures-r` for R. To repeat a source waterfall, use
+`source-waterfall.data.json` with `--type source-waterfall` and the recorded
+settings.
 
 ## Recreate the example data
 

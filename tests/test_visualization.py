@@ -26,7 +26,7 @@ def _save_bundle(path):
     )
 
 
-def _fake_r(monkeypatch):
+def _fake_worker(monkeypatch):
     requests = []
 
     def run(command, **kwargs):
@@ -41,18 +41,18 @@ def _fake_r(monkeypatch):
             "failed": {}, "warnings": {}, "palettes": {"source": {"mean": "#7570B3"}},
             "palette_names": {"categorical_palette": "Dark2", "diverging_palette": "RdBu",
                               "sequential_palette": "Blues"},
-            "r": {"version": "test renderer", "packages": {}},
+            "python": {"version": "test renderer", "packages": {}},
         }), encoding="utf-8")
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
-    monkeypatch.setattr(viz.shutil, "which", lambda _: "/test/Rscript")
+    monkeypatch.setattr(viz, "find_rscript", lambda _: pytest.fail("default renderer queried R"))
     monkeypatch.setattr(viz.subprocess, "run", run)
     return requests
 
 
 def test_cli_lists_retained_plots_without_r(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["scdecode", "plot", "--list"])
-    monkeypatch.setattr(viz.shutil, "which", lambda _: pytest.fail("listing queried R"))
+    monkeypatch.setattr(viz, "find_rscript", lambda _: pytest.fail("listing queried R"))
     cli.main()
     rows = [line.split() for line in capsys.readouterr().out.strip().splitlines()]
     assert {name for _, name in rows} == {
@@ -67,7 +67,7 @@ def test_cli_lists_retained_plots_without_r(monkeypatch, capsys):
 
 def test_cli_propagates_palette_overrides(tmp_path, monkeypatch):
     source = _save_bundle(tmp_path / "plot-data.json")
-    requests = _fake_r(monkeypatch)
+    requests = _fake_worker(monkeypatch)
     monkeypatch.setattr(sys, "argv", [
         "scdecode", "plot", "--results", str(source), "--type", "source-waterfall",
         "--palette", "Set2", "--categorical-palette", "Blues", "--diverging-palette", "Pastel1",
@@ -87,7 +87,7 @@ def test_interaction_plots_use_separate_orders(tmp_path, monkeypatch):
     shared = {"comparison": "Pilot", "statistic": "Factorial projection on total", "estimate": 0.25}
     rows = [{**shared, **pair}, {**shared, **triple}]
     bundle = viz.write_plot_bundle(tmp_path / "plot-data.json", {"interactions": rows})
-    requests = _fake_r(monkeypatch)
+    requests = _fake_worker(monkeypatch)
     report = viz.plot(bundle, category="decomposition", output=tmp_path / "figures")
     jobs = requests[0]["jobs"]
     assert set(report.rendered) == {"source-interaction-heatmap", "source-higher-order-interactions"}
@@ -119,7 +119,7 @@ def test_bad_bundle_version_is_rejected_without_r(tmp_path):
 def test_plot_filters_keep_frozen_palette_and_serializes_exact_rows(tmp_path, monkeypatch):
     source = _save_bundle(tmp_path / "plot-data.json")
     saved = source.read_bytes()
-    requests = _fake_r(monkeypatch)
+    requests = _fake_worker(monkeypatch)
     result = viz.plot(
         source, plot_type="source-forest", output=tmp_path / "plots", formats=("png", "pdf"),
         cell_type="keratinocyte", state="BASAL", source="MEAN", comparison="psoriasis",
@@ -156,7 +156,7 @@ def test_saved_fit_compatibility_never_refits_and_lists_missing_plots(tmp_path, 
         "references": {"0.5": {"energy": 0.375, "signed_source_energy": {"composition": 0.375}}},
         "inference": {"status": "insufficient_donors"},
     }), encoding="utf-8")
-    requests = _fake_r(monkeypatch)
+    requests = _fake_worker(monkeypatch)
 
     def never_called(*args, **kwargs):
         pytest.fail("rendering saved analysis invoked an estimator")
@@ -180,7 +180,7 @@ def test_cell_composition_uses_type_rows_from_legacy_bundle(tmp_path, monkeypatc
     type_row = {**common, "level": "type", "state": "overall", "fraction": 0.4}
     state_row = {**common, "level": "state", "state": "basal", "fraction": 0.8}
     bundle = viz.write_plot_bundle(tmp_path / "plot-data.json", {"composition": [type_row, state_row]})
-    requests = _fake_r(monkeypatch)
+    requests = _fake_worker(monkeypatch)
 
     with pytest.raises(ValueError, match="view"):
         viz.plot(bundle, plot_type="cell-composition", view="state", output=tmp_path / "invalid")
@@ -202,14 +202,14 @@ def test_reconstruction_excludes_training_rows(tmp_path, monkeypatch):
             {**base, "coordinate": "training", "independent": False},
         ],
     })
-    requests = _fake_r(monkeypatch)
+    requests = _fake_worker(monkeypatch)
     viz.plot(bundle, plot_type="observed-reconstructed", output=tmp_path / "plots")
     assert [row["coordinate"] for row in requests[0]["jobs"][0]["data"]["reconstruction"]] == ["held-out"]
 
 
 def test_optional_system_r_exports_a_saved_plot(tmp_path):
-    rscript = Path(viz.SYSTEM_R)
-    if not rscript.is_file():
+    rscript = viz.find_rscript()
+    if rscript is None:
         pytest.skip("system Rscript is unavailable")
     packages = subprocess.run(
         [str(rscript), "--vanilla", "-e", 'quit(status=as.integer(!all(vapply(c("ggplot2","jsonlite","RColorBrewer","svglite"), requireNamespace, logical(1), quietly=TRUE))))'],
@@ -220,7 +220,7 @@ def test_optional_system_r_exports_a_saved_plot(tmp_path):
     result = viz.plot(
         _save_bundle(tmp_path / "plot-data.json"), plot_type="source-forest",
         output=tmp_path / "plots", formats=("pdf", "svg", "png"), dpi=100,
-        palette="set2", categorical_palette="Accent",
+        backend="r", rscript=rscript, palette="set2", categorical_palette="Accent",
     )
     pdf, svg, png = result.rendered["source-forest"]
     assert pdf.read_bytes().startswith(b"%PDF-")
@@ -247,8 +247,8 @@ def test_optional_system_r_exports_a_saved_plot(tmp_path):
 
 
 def test_brewer_scales_and_separator_in_system_r():
-    rscript = Path(viz.SYSTEM_R)
-    if not rscript.is_file():
+    rscript = viz.find_rscript()
+    if rscript is None:
         pytest.skip("system Rscript is unavailable")
     theme = Path(viz.__file__).with_name("visualization") / "theme.R"
     command = """
@@ -282,3 +282,24 @@ def test_brewer_scales_and_separator_in_system_r():
     if run.returncode == 77:
         pytest.skip("RColorBrewer is unavailable")
     assert run.returncode == 0, run.stderr
+
+
+def test_default_python_exports_without_r(tmp_path, monkeypatch):
+    monkeypatch.setattr(viz, "find_rscript", lambda _: pytest.fail("Python rendering queried R"))
+    monkeypatch.setenv("SCDECODE_RSCRIPT", "/missing/Rscript")
+    bundle = _save_bundle(tmp_path / "plot-data.json")
+    result = viz.plot(bundle, plot_type="source-waterfall", formats=("svg", "png", "pdf"),
+                      palette="Accent", title="Python waterfall", caption="Saved estimates",
+                      width=5, height=4, dpi=100)
+    svg, png, pdf = result.rendered["source-waterfall"]
+    assert svg.parent.parent.name == "figures-python"
+    assert png.read_bytes()[16:24] == (500).to_bytes(4, "big") + (400).to_bytes(4, "big")
+    assert pdf.read_bytes().startswith(b"%PDF-")
+    text = "".join(ElementTree.parse(svg).getroot().itertext())
+    assert "Python waterfall" in text and "Saved estimates" in text
+    config = json.loads(svg.with_suffix(".plot.json").read_text())
+    assert config["backend"] == "python" and "plotnine" in config["python"]["packages"]
+    assert config["palettes"]["source"]["mean"] == "#FDC086"
+    assert "source-waterfall.svg" in result.gallery.read_text()
+    with pytest.raises(viz.VisualizationError, match="Unknown RColorBrewer palette"):
+        viz.plot(bundle, plot_type="source-waterfall", palette="InvalidPalette")

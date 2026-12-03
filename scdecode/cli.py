@@ -155,16 +155,16 @@ def main():
     calibration = commands.add_parser("null-benchmark", help="run the mean-only Monte Carlo calibration check")
     calibration.add_argument("--runs", type=int, default=500)
     calibration.add_argument("--output", type=Path, required=True)
-    from .viz import CATEGORIES, PLOT_VIEWS, PLOTS, SYSTEM_R, VisualizationError, plot
+    from .viz import CATEGORIES, PLOT_VIEWS, PLOTS, VisualizationError, plot
 
-    graphics = commands.add_parser("plot", help="render saved results with system R")
+    graphics = commands.add_parser("plot", help="render saved results with Python or R")
     selection = graphics.add_mutually_exclusive_group(required=True)
     selection.add_argument("--list", action="store_true", help="list available figure types")
     selection.add_argument("--type", dest="plot_type", choices=PLOTS)
     selection.add_argument("--category", choices=CATEGORIES)
     selection.add_argument("--all", dest="all_plots", action="store_true")
-    graphics.add_argument("--results", type=Path)
-    graphics.add_argument("--output", type=Path)
+    graphics.add_argument("--results", type=Path, help="saved result JSON or a results directory")
+    graphics.add_argument("--output", type=Path, help="figure directory (default: figures-python or figures-r alongside the data)")
     graphics.add_argument("--format", dest="formats", action="append", choices=("pdf", "svg", "png"))
     for name in ("cell-type", "state", "source", "gene", "module", "comparison"):
         graphics.add_argument("--" + name, action="append", default=[])
@@ -178,7 +178,9 @@ def main():
     graphics.add_argument("--font-size", dest="base_size", type=float, default=11)
     add_palette_arguments(graphics)
     graphics.add_argument("--top-genes", type=int, default=20)
-    graphics.add_argument("--rscript", default=SYSTEM_R)
+    graphics.add_argument("--backend", choices=("python", "r"), help="plotting backend (default: python)")
+    graphics.add_argument("--rscript", help="select the R renderer and use this Rscript executable")
+    graphics.add_argument("--timeout", type=float, default=300, help="maximum rendering time in seconds (default: 300)")
     args = parser.parse_args()
     if args.command == "fit":
         _fit(args.config, args.output, save_plot_data=args.save_plot_data)

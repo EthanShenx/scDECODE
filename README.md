@@ -39,10 +39,9 @@ scdecode plot --results results/ --all --format pdf --format svg
 scdecode plot --results results/ --type source-gene-heatmap --cell-type keratinocyte --top-genes 15
 ```
 
-The R backend renders 15 plot types and generates a browsable report. The
-[visualization guide](docs/visualization.md) documents the CLI, Python API,
-R dependencies, and plotting data contract. The rendered report is available
-locally at `results/figures-r/index.html`.
+The default Python backend renders all 15 plot types and generates a browsable
+report in `results/figures-python/index.html`. Select `--backend r` to render
+the same saved results with ggplot2. [Visualization guide and optional R setup](docs/visualization.md)
 
 Choose any RColorBrewer palette with `--palette`, for example
 `scdecode plot --results results/simulation/state.plot-data.json --all --palette Set2`.

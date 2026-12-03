@@ -1,15 +1,17 @@
-"""Render versioned scDECODE plotting data with the optional system R backend."""
+"""Render versioned scDECODE plotting data with Python or the optional system R backend."""
 
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
-import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
+from ._runtime import SYSTEM_R as SYSTEM_R
+from ._runtime import find_rscript, rscript_command
 
 SCHEMA_VERSION = "1.0"
-SYSTEM_R = "/usr/local/bin/Rscript"
 
 
 @dataclass(frozen=True)
@@ -45,7 +47,7 @@ PLOT_VIEWS = ("type", "group", "donor", "all-sources")
 
 
 class VisualizationError(RuntimeError):
-    """A saved bundle or local R environment cannot produce the requested plot."""
+    """A saved bundle or rendering environment cannot produce the requested plot."""
 
 
 @dataclass(frozen=True)
@@ -212,6 +214,43 @@ def _view(tables, filters):
     return tables
 
 
+
+def _backend_name(backend, rscript):
+    if backend is None:
+        return "r" if rscript is not None else "python"
+    if backend not in ("python", "r"):
+        raise ValueError("backend must be 'python' or 'r'.")
+    if backend == "python" and rscript is not None:
+        raise ValueError("An explicit Rscript path requires the R backend.")
+    return backend
+
+
+def _render_request(payload, backend, rscript, timeout, *, calibration=False):
+    env = None
+    if backend == "r":
+        executable = find_rscript(rscript)
+        if executable is None:
+            raise VisualizationError(f"Rscript unavailable at {rscript_command(rscript)}. Install R or supply --rscript.")
+        script = "calibration.R" if calibration else "render.R"
+        command = [executable, "--vanilla", str(Path(__file__).with_name("visualization") / script)]
+    else:
+        command = [sys.executable, "-m", "scdecode.plotting.render"]
+        package_root = str(Path(__file__).resolve().parent.parent)
+        env = {**os.environ, "MPLBACKEND": "Agg", "PYTHONPATH": os.pathsep.join(
+            filter(None, (package_root, os.environ.get("PYTHONPATH"))))}
+    with TemporaryDirectory(prefix="scdecode-plot-") as temp:
+        request, response = Path(temp) / "request.json", Path(temp) / "response.json"
+        _write_json(request, payload)
+        try:
+            execution = subprocess.run([*command, str(request), str(response)], capture_output=True,
+                                       text=True, timeout=timeout, check=False, env=env)
+        except subprocess.TimeoutExpired as error:
+            raise VisualizationError(f"{backend} rendering exceeded {timeout} seconds.") from error
+        if execution.returncode or not response.is_file():
+            raise VisualizationError(execution.stderr.strip() or execution.stdout.strip() or f"{backend} rendering failed.")
+        return _read_json(response)
+
+
 def plot(
     results, *, plot_type=None, category=None, all_plots=False, output=None,
     formats=("pdf",), width=None, height=None, dpi=300, base_size=11,
@@ -219,14 +258,17 @@ def plot(
     top_genes=20, view=None, statistic=None,
     palette=None, categorical_palette=None, diverging_palette=None, sequential_palette=None,
     cell_type=(), state=(), source=(), gene=(), module=(), comparison=(),
-    rscript=SYSTEM_R, timeout=300,
+    backend=None, rscript=None, timeout=300,
 ):
     """Render saved analysis results with optional RColorBrewer color scales.
 
+    Python is the default renderer. Select backend="r" for ggplot2. An
+    explicit rscript also selects R when backend is omitted.
     Set palette to use one named palette throughout. categorical_palette,
     diverging_palette and sequential_palette override the colors for groups,
     signed values and nonnegative values, respectively.
     """
+    backend = _backend_name(backend, rscript)
     if sum((plot_type is not None, category is not None, bool(all_plots))) != 1:
         raise ValueError("Specify exactly one plot_type, category, or all_plots=True.")
     if plot_type is not None and plot_type not in PLOTS:
@@ -252,7 +294,7 @@ def plot(
     bundle = load_plot_data(results)
     choices = [plot_type] if plot_type is not None else [name for name, spec in PLOTS.items() if category is None or category == spec.category]
     root = Path(results)
-    destination = Path(output) if output else (root if root.is_dir() else root.parent) / "figures-r"
+    destination = Path(output) if output else (root if root.is_dir() else root.parent) / f"figures-{backend}"
     available = bundle["tables"]
     filters = {key: [value] if isinstance(value, str) else list(value) for key, value in
                {"cell_type": cell_type, "state": state, "source": source, "gene": gene,
@@ -287,10 +329,6 @@ def plot(
     gallery = None
     rendered = {}
     if jobs:
-        executable = shutil.which(str(rscript))
-        if executable is None:
-            raise VisualizationError(f"Rscript unavailable at {rscript}. Install system R or supply --rscript.")
-        backend = Path(__file__).with_name("visualization")
         color_tables = available
         color_levels = {}
         for key in ("species", "condition", "cell_type", "state", "source", "module", "comparison",
@@ -305,19 +343,9 @@ def plot(
                             values.append(value)
                             seen.add(value)
             color_levels[key] = values
-        with TemporaryDirectory(prefix="scdecode-plot-") as temp:
-            request = Path(temp) / "request.json"
-            response = Path(temp) / "response.json"
-            _write_json(request, {"jobs": jobs, "metadata": bundle["metadata"], "levels": color_levels,
-                                  "skipped": skipped, "gallery": str((destination / "index.html").resolve())})
-            try:
-                execution = subprocess.run([executable, "--vanilla", str(backend / "render.R"), str(request), str(response)],
-                                           capture_output=True, text=True, timeout=timeout, check=False)
-            except subprocess.TimeoutExpired as error:
-                raise VisualizationError(f"R rendering exceeded {timeout} seconds.") from error
-            if execution.returncode or not response.is_file():
-                raise VisualizationError(execution.stderr.strip() or execution.stdout.strip() or "R rendering failed.")
-            report = _read_json(response)
+        report = _render_request({"jobs": jobs, "metadata": bundle["metadata"], "levels": color_levels,
+                                  "skipped": skipped, "gallery": str((destination / "index.html").resolve())},
+                                 backend, rscript, timeout)
         gallery = destination / "index.html"
         for job in jobs:
             name = job["name"]
@@ -330,13 +358,15 @@ def plot(
             _write_json(directory / f"{name}.data.json", {"schema_version": SCHEMA_VERSION,
                          "metadata": {**bundle["metadata"], "label_orders": color_levels}, "tables": job["data"]})
             _write_json(directory / f"{name}.plot.json", {"schema_version": SCHEMA_VERSION, "plot_type": name,
-                        "settings": job["opts"], "filters": filters, "formats": formats, "r": report["r"],
+                        "settings": job["opts"], "filters": filters, "formats": formats,
+                        "backend": backend, backend: report[backend],
                         "palette_names": report["palette_names"],
                         "palettes": report.get("plot_palettes", {}).get(name, report["palettes"]),
                         "warnings": report["warnings"].get(name, []) if isinstance(report["warnings"], dict) else [],
                         "plot_data": f"{name}.data.json"})
             rendered[name] = paths
-    _write_json(manifest, {"schema_version": SCHEMA_VERSION, "inputs": bundle["metadata"]["inputs"],
+    _write_json(manifest, {"schema_version": SCHEMA_VERSION, "backend": backend,
+                "inputs": bundle["metadata"]["inputs"],
                 "rendered": {name: list(map(str, paths)) for name, paths in rendered.items()}, "skipped": skipped})
     if plot_type is not None and not rendered:
         raise VisualizationError(skipped[plot_type])
