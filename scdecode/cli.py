@@ -1,7 +1,10 @@
 """Command-line entry points for audited analysis and reproducible simulation."""
 
 import argparse
-from dataclasses import asdict, is_dataclass
+from contextlib import ExitStack, contextmanager
+from inspect import signature
+import logging
+from dataclasses import asdict, dataclass, is_dataclass
 from hashlib import sha256
 from importlib.metadata import version
 import json
@@ -10,6 +13,21 @@ from pathlib import Path
 import numpy as np
 
 from .estimate import bootstrap, fit
+
+
+LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class _FitConfig:
+    path: Path
+    species: tuple[str, str]
+    datasets: dict[str, Path]
+    orthologs: Path
+    analysis: dict
+    comparison: str | None
+    bootstrap_draws: int
+    bootstrap_seed: int
 
 
 def json_compatible(value):
@@ -65,6 +83,99 @@ def fit_record(fitted, inference=None, *, vectors=False):
         "metric": {"coordinate_multipliers": fitted.metric.weights, "families": fitted.metric.families,
                    "gene_owners": fitted.metric.owners} if vectors else None,
     }
+
+
+def _load_fit_config(path):
+    from .pipeline import run_anndata
+
+    path = path.resolve()
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Invalid JSON in {path.name} at line {error.lineno}, column {error.colno}: {error.msg}") from error
+    if not isinstance(raw, dict):
+        raise ValueError("The fit configuration must be a JSON object.")
+    required = {"species", "datasets", "orthologs", "analysis"}
+    missing = sorted(required - raw.keys())
+    if missing:
+        raise ValueError(f"Fit configuration is missing {', '.join(missing)}.")
+    unknown = sorted(raw.keys() - required - {"comparison", "bootstrap_draws", "bootstrap_seed"})
+    if unknown:
+        raise ValueError(f"Unknown fit configuration fields: {', '.join(unknown)}.")
+    species = raw["species"]
+    if (not isinstance(species, list) or len(species) != 2
+            or any(not isinstance(name, str) or not name.strip() or name == "ortholog_id" for name in species)
+            or species[0] == species[1]):
+        raise ValueError("'species' must be an array of two distinct species labels.")
+    paths = raw["datasets"]
+    if not isinstance(paths, dict) or set(paths) != set(species):
+        raise ValueError("'datasets' must map each configured species to one H5AD file.")
+    options = raw["analysis"]
+    if not isinstance(options, dict):
+        raise ValueError("'analysis' must be a JSON object.")
+    try:
+        signature(run_anndata).bind(None, None, None, species=species, **options)
+    except TypeError as error:
+        raise ValueError(f"Invalid 'analysis' options: {error}") from error
+    for key in ("molecular_genes", "normalization_genes", "anchor_genes", "covariates"):
+        if key not in options:
+            continue
+        values = options[key]
+        if not isinstance(values, list) or any(not isinstance(value, str) or not value.strip() for value in values):
+            raise ValueError(f"'analysis.{key}' must be an array of nonblank strings.")
+        if key in ("molecular_genes", "normalization_genes") and not values:
+            raise ValueError(f"'analysis.{key}' must contain at least one ortholog ID.")
+    for key in ("fit_options", "state_options", "summary_options", "state_levels"):
+        if options.get(key) is not None and not isinstance(options[key], dict):
+            raise ValueError(f"'analysis.{key}' must be a JSON object.")
+    if "min_donors" in options and (type(options["min_donors"]) is not int or options["min_donors"] < 2):
+        raise ValueError("'analysis.min_donors' must be an integer of at least two.")
+    if "learn_states" in options and type(options["learn_states"]) is not bool:
+        raise ValueError("'analysis.learn_states' must be true or false.")
+    comparison = raw.get("comparison")
+    if comparison is not None and (not isinstance(comparison, str) or not comparison.strip()):
+        raise ValueError("'comparison' must be a nonblank label.")
+    draws = raw.get("bootstrap_draws", 199)
+    if type(draws) is not int or draws < 1:
+        raise ValueError("'bootstrap_draws' must be a positive integer. Use --no-bootstrap for point estimates.")
+    seed = raw.get("bootstrap_seed", 42)
+    if type(seed) is not int or seed < 0:
+        raise ValueError("'bootstrap_seed' must be a nonnegative integer.")
+
+    def input_path(value, key):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"'{key}' must be a file path.")
+        target = (path.parent / Path(value).expanduser()).resolve()
+        if not target.is_file():
+            raise ValueError(f"Input '{key}' does not exist: {target}")
+        return target
+
+    return _FitConfig(
+        path, tuple(species), {name: input_path(paths[name], f"datasets.{name}") for name in species},
+        input_path(raw["orthologs"], "orthologs"), options, comparison, draws, seed,
+    )
+
+
+@contextmanager
+def _fit_inputs(config):
+    from anndata import read_h5ad
+    import pandas as pd
+
+    with ExitStack() as stack:
+        datasets = []
+        for name, path in config.datasets.items():
+            LOGGER.info("Opening %s counts from %s", name, path)
+            try:
+                dataset = read_h5ad(path, backed="r")
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                raise ValueError(f"Could not read the {name} H5AD file {path}: {error}") from error
+            stack.callback(dataset.file.close)
+            datasets.append(dataset)
+        try:
+            orthologs = pd.read_csv(config.orthologs, sep="\t", dtype=str, keep_default_na=False)
+        except (OSError, ValueError) as error:
+            raise ValueError(f"Could not read the ortholog TSV {config.orthologs}: {error}") from error
+        yield datasets, orthologs
 
 
 def _fit(config_path, output, *, save_plot_data=True):

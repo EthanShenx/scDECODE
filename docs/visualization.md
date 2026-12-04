@@ -92,6 +92,46 @@ report = plot(
 print(report.rendered, report.skipped, report.gallery)
 ```
 
+## Draw a single figure in Python
+
+The `scdecode.pl` functions return a Matplotlib figure for inline display,
+editing, or export. Each function also accepts a saved plot-data bundle or
+a fit JSON with its adjacent bundle. Set `output=` to save an individual
+PNG, SVG, or PDF. With `backend="r"`, supply an output filename and the
+function returns the path to the saved ggplot2 figure.
+
+```python
+import scdecode as scd
+
+fig = scd.pl.plot_source_contribution_waterfall("results/demo/fit.json")
+scd.pl.plot_source_gene_heatmap(
+    "results/demo/fit.json", cell_type="Epithelial", top_genes=5,
+    output="results/demo/epithelial-genes.svg",
+)
+```
+
+| Function in `scdecode.pl` | In-memory input |
+|---|---|
+| `plot_disease_response_concordance()` | Species disease responses |
+| `plot_baseline_calibration()` | Transported responses for original and calibrated profiles. Pass `donors=donors` to include per-donor observations. |
+| `plot_source_contribution_waterfall()` | Decomposition |
+| `plot_source_contribution_forest()` | Decomposition and optional `uncertainty=` |
+| `plot_cell_type_source_heatmap()` | Decomposition |
+| `plot_pairwise_source_interaction_heatmap()` | Decomposition |
+| `plot_higher_order_source_interactions()` | Decomposition |
+| `plot_cell_state_embedding()` | Cell-state embedding coordinates |
+| `plot_cell_type_composition()` | Composition table with group and donor views |
+| `plot_source_gene_heatmap()` | Gene attribution or decomposition |
+| `plot_top_discordance_genes()` | Gene attribution or decomposition |
+| `plot_gene_dependence_network()` | Gene attribution or decomposition |
+| `plot_correlation_response_heatmap()` | Species disease responses or fitted comparison |
+| `plot_panel_coverage_reconstruction_tradeoff()` | Held-out reconstruction with direct panel coverage |
+| `plot_observed_vs_reconstructed_reporters()` | Held-out reconstruction with observed and predicted coordinates |
+
+The Monte Carlo benchmark also has a `plot_null_calibration()` function.
+To export several figure types together and write a gallery, use the existing
+`scdecode.viz.plot()` batch interface. [Stepwise calculation examples](workflow.md#run-the-calculations-in-python)
+
 ## Choose a color palette
 
 Set `--palette` to any ColorBrewer palette name to use it throughout a figure

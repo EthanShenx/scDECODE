@@ -80,7 +80,7 @@ def adjusted_design(obs, *, covariates=(), study="study", available=None, min_do
     if len(set(covariates)) != len(covariates) or set(covariates) & {"donor_id", "condition", "species", study}:
         raise ValueError("covariates must be distinct predeclared design columns")
     fields = [*covariates, *([study] if study else [])]
-    mask = obs[fields].notna().all(axis=1).to_numpy() if fields else np.ones(len(obs), bool)
+    mask = obs[fields].notna().all(axis=1).to_numpy(copy=True) if fields else np.ones(len(obs), bool)
     if available is not None:
         mask &= available
     mask = _matched_studies(obs, mask, study)
@@ -252,27 +252,19 @@ def fit(
     transport="absolute", metric_options=None, fixed_controls=None,
 ):
     """Fit and decompose one contrast, optionally using a discovery-frozen metric."""
-    labels = tuple(summaries.obs["species"].unique()) if species is None else tuple(species)
-    if len(labels) != 2 or set(labels) != set(summaries.obs["species"]):
-        raise ValueError("the contrast requires exactly two species")
+    from .analysis import _control_metric, _estimate_profiles, compute_species_disease_responses, evaluate_reference_sensitivity
+
+    references = tuple(references)
     if 0.5 not in references:
         raise ValueError("the primary balanced reference is required")
-    schema, control, disease, support = _parameters(
-        summaries, schema, labels, covariates, study, min_donors, frozen=(frozen or metric is not None),
+    profiles = _estimate_profiles(
+        summaries, schema, species, covariates, study, min_donors, frozen=(frozen or metric is not None),
+        fixed_controls=fixed_controls, transport=transport, references=references,
     )
     if metric is None:
-        metric = Metric.from_controls(schema, _training_controls(summaries, labels, schema, control), **(metric_options or {}))
-    reference_controls = control if fixed_controls is None else fixed_controls
-    changes = [difference(disease[label], control[label], transport=transport) for label in labels]
-    results = {
-        weight: decompose(
-            schema, metric, reference(*(reference_controls[label] for label in labels), weight=weight),
-            *changes, transport=transport,
-        )
-        for weight in references
-    }
-    return Fit(schema, metric, labels, control, disease, support, results, transport,
-               fixed_controls, tuple(covariates), study, min_donors)
+        metric = _control_metric(summaries, profiles, profiles.controls, metric_options or {})
+    responses = compute_species_disease_responses(profiles)
+    return evaluate_reference_sensitivity(responses, metric).fit
 
 
 def _cluster_strata(obs, study):

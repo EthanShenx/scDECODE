@@ -41,8 +41,9 @@ def metric_coordinates(schema, owners, families):
         yield state_index, kind, state, genes, family, modules.get(owner[0]) if owner else None
 
 
-def _vector_tables(result, put, panels=()):
+def _vector_tables(result, put, panels=(), *, include=None):
     schema = result.metric.schema
+    include = {"attribution", "gene_free", "contextual_sources", "network", "interactions"} if include is None else include
     contextual = defaultdict(float)
     attribution = defaultdict(float)
     occupancy = defaultdict(float)
@@ -50,18 +51,20 @@ def _vector_tables(result, put, panels=()):
         metric_coordinates(schema, result.metric.owners, result.metric.families)
     ):
         d = result.delta[i]
+        owned_genes = genes if "attribution" in include else ()
         for name, vector in result.source_vectors.items():
             signed = float(d * vector[i])
             for kind, label in ((cell_type, state), (cell_type, OVERALL), (OVERALL, OVERALL)):
-                contextual[kind, label, name] += signed
-                if not genes:
+                if "contextual_sources" in include:
+                    contextual[kind, label, name] += signed
+                if not genes and "gene_free" in include:
                     occupancy[kind, label, name] += signed
-                for gene in genes:
+                for gene in owned_genes:
                     attribution[kind, label, name, gene, module] += signed / len(genes)
-        for gene in genes:
+        for gene in owned_genes:
             for kind, label in ((cell_type, state), (cell_type, OVERALL), (OVERALL, OVERALL)):
                 attribution[kind, label, OVERALL, gene, module] += float(d*d) / len(genes)
-        if family == "dependence":
+        if family == "dependence" and "network" in include:
             for name in (*SOURCES, OVERALL):
                 vector = result.delta if name == OVERALL else result.source_vectors[name]
                 put("network", cell_type=cell_type, state=state, gene=genes[0], gene_b=genes[1], module=module,
@@ -81,6 +84,11 @@ def _vector_tables(result, put, panels=()):
             estimate=estimate, lower=None, upper=None, panel=gene in panels)
     for (cell_type, state, source), estimate in occupancy.items():
         put("gene_free", cell_type=cell_type, state=state, source=source, estimate=estimate)
+    if "interactions" in include:
+        _factorial_projections(result, put)
+
+
+def _factorial_projections(result, put):
     for terms, vector in result.factorial_interactions.items():
         _interaction(put, terms, float(result.delta @ vector), "Factorial projection on total")
 
@@ -88,6 +96,14 @@ def _vector_tables(result, put, panels=()):
 def _interaction(put, terms, estimate, statistic):
     put("interactions", source_a=terms[0], source_b=terms[1] if len(terms) > 1 else None,
         terms=" × ".join(terms), order=len(terms), estimate=estimate, statistic=statistic)
+
+
+def _source_rows(put, contributions, shares, intervals, status):
+    for source, value in contributions.items():
+        lower, upper = intervals.get(source, (None, None))
+        share = shares.get(source)
+        put("sources", source=source, estimate=value, lower=lower, upper=upper, share=share, status=status,
+            cell_type=OVERALL, state=OVERALL)
 
 
 def _reference_tables(record, put):
@@ -102,11 +118,8 @@ def _reference_tables(record, put):
                  if metric else None)
     put("scores", cell_type=OVERALL, state=OVERALL, estimate=balanced["energy"], lower=low,
         upper=high, status=status, scale=SQUARED, metric_id=metric_id)
-    for source, value in balanced["signed_source_energy"].items():
-        lower, upper = ci.get("signed_contributions", {}).get(source, (None, None))
-        share = (balanced.get("signed_shares") or {}).get(source)
-        put("sources", source=source, estimate=value, lower=lower, upper=upper, share=share, status=status,
-            cell_type=OVERALL, state=OVERALL)
+    _source_rows(put, balanced["signed_source_energy"], balanced.get("signed_shares") or {},
+                 ci.get("signed_contributions", {}), status)
     species = record["species_order"]
     for label, point in refs.items():
         weight = float(label)
@@ -143,23 +156,34 @@ def _donor_labels(obs):
             for species, donors in units.items() for position, donor in enumerate(sorted(donors), 1)}
 
 
-def _response_tables(fitted, summaries, put):
+def _response_tables(fitted, summaries, put, *, weight=0.5, include=None):
     sp = fitted.species
     control = fitted.controls
-    starting = control if fitted.fixed_controls is None else fitted.fixed_controls
-    shared = reference(starting[sp[0]], starting[sp[1]])
-    changes = {species: difference(fitted.cases[species], control[species], transport=fitted.transport) for species in sp}
-    arms = {s: (control[s], fitted.cases[s], shared, transport_response(shared, changes[s], fitted.transport)[0]) for s in sp}
-    gene_fields = tuple(_gene_fields(fitted.schema))
+    arms = {species: (control[species], fitted.cases[species]) for species in sp}
+    if include is None or "profiles" in include:
+        starting = control if fitted.fixed_controls is None else fitted.fixed_controls
+        shared = reference(starting[sp[0]], starting[sp[1]], weight=weight)
+        for species, (original, disease) in arms.items():
+            change = difference(disease, original, transport=fitted.transport)
+            target, _ = transport_response(shared, change, fitted.transport)
+            arms[species] = (original, disease, shared, target)
+    _arm_tables(fitted.schema, sp, arms, summaries, put, include=include)
+
+
+def _arm_tables(schema, sp, arms, summaries, put, *, include=None):
+    """Extract comparable molecular coordinates from original and optional transported arms."""
+    include = {"responses", "profiles", "correlations"} if include is None else include
+    gene_fields = tuple(field for field in _gene_fields(schema)
+                       if "responses" in include or "profiles" in include or field[0] == "dependence")
     unit_labels = _donor_labels(summaries.obs) if summaries is not None else {}
     rows = {s: np.flatnonzero(summaries.obs.species.eq(s)) for s in sp} if summaries is not None else {}
-    arm_r = {s: [_correlation_edges(p.dependence, fitted.schema.modules) for p in profiles]
+    arm_r = {s: [_correlation_edges(p.dependence, schema.modules) for p in profiles]
              for s, profiles in arms.items()}
-    for index, (kind, state) in enumerate(fitted.schema.flat_states):
-        supported = fitted.schema.supported[index]
+    for index, (kind, state) in enumerate(schema.flat_states):
+        supported = schema.supported[index]
         for family, scale, arr, i, a, b, module in gene_fields:
-            gene = fitted.schema.genes[a]
-            other = None if b is None else fitted.schema.genes[b]
+            gene = schema.genes[a]
+            other = None if b is None else schema.genes[b]
             identifiers = {"cell_type": kind, "state": state, "gene": gene, "gene_b": other,
                            "module": module, "component": family, "scale": scale}
             responses = []
@@ -168,11 +192,12 @@ def _response_tables(fitted, summaries, put):
                 values = [float(arm_r[species][arm][index, i] if b is not None else getattr(parameter, arr)[index, i])
                           for arm, parameter in enumerate(parameters)] if supported else [None] * 4
                 if supported:
-                    for arm, estimate in enumerate(values):
-                        put("profiles", **identifiers, species=species, profile="original" if arm < 2 else "transported",
-                            condition=CONDITIONS[arm % 2], estimate=estimate, lower=None, upper=None, donor=None, value=None)
+                    if "profiles" in include:
+                        for arm, estimate in enumerate(values):
+                            put("profiles", **identifiers, species=species, profile="original" if arm < 2 else "transported",
+                                condition=CONDITIONS[arm % 2], estimate=estimate, lower=None, upper=None, donor=None, value=None)
                     responses.append(values[1] - values[0])
-                    if summaries is not None and b is None:
+                    if "profiles" in include and summaries is not None and b is None:
                         for row in rows[species]:
                             value = getattr(summaries, arr)[row, index, i]
                             if np.isfinite(value):
@@ -182,11 +207,11 @@ def _response_tables(fitted, summaries, put):
                                     donor=unit_labels[species, str(obs.donor_id)], value=float(value))
                 else:
                     responses.append(None)
-            if supported:
+            if supported and "responses" in include:
                 put("responses", **identifiers, species_a=sp[0], species_b=sp[1],
                     response_a=responses[0], response_b=responses[1],
                     highlight=bool(responses[0] * responses[1] < 0))
-            if b is not None:
+            if b is not None and "correlations" in include:
                 values = responses + ([responses[0] - responses[1]] if supported else [None])
                 for species, estimate in zip((*sp, "Difference"), values, strict=True):
                     put("correlations", **identifiers, panel=species, estimate=estimate,
@@ -195,7 +220,6 @@ def _response_tables(fitted, summaries, put):
 
 def _composition_support(fitted, summaries, put):
     schema = fitted.schema
-    types = dict(zip(schema.types, schema.states, strict=True))
     for i, (kind, state) in enumerate(schema.flat_states):
         for species in fitted.species:
             counts = fitted.support[species]["molecular_state_arms"][i]
@@ -212,6 +236,12 @@ def _composition_support(fitted, summaries, put):
                     donors=observed, molecular_donors=None if counts is None else counts[arm],
                     cells=int(cells.sum()), minimum_donors=fitted.min_donors, status=status,
                     details="Within-state molecular support recorded separately from observed state occupancy.")
+    _composition_rows(summaries, schema, put)
+
+
+def _composition_rows(summaries, schema, put, *, include_states=True):
+    """Write donor fractions and donor-weighted means on the registered state axes."""
+    types = dict(zip(schema.types, schema.states, strict=True))
     points = defaultdict(list)
     unit_labels = _donor_labels(summaries.obs)
     for row, info in enumerate(summaries.obs.itertuples()):
@@ -222,7 +252,7 @@ def _composition_support(fitted, summaries, put):
             cursor += len(states)
             parent = int(sum(masses))
             group = [("type", kind, OVERALL, parent / total)]
-            if parent:
+            if parent and include_states:
                 group.extend(("state", kind, state, int(n) / parent) for state, n in zip(states, masses))
             for level, c_type, label, fraction in group:
                 common = (info.species, CONDITIONS[info.condition], c_type, label, level)
@@ -251,7 +281,7 @@ def fitted_plot_tables(fitted, summaries, record, comparison, *, panels=()):
 
 
 def embedding_table(obs, features, comparison, *, statuses=None, seed=42, cap=35,
-                    discovery=None, shown=None):
+                    discovery=None, shown=None, include_row_index=False):
     """Fit one donor-balanced control PCA and project all four groups onto it."""
     rng = np.random.default_rng(seed)
     features = np.asarray(features, dtype=float)
@@ -289,6 +319,8 @@ def embedding_table(obs, features, comparison, *, statuses=None, seed=42, cap=35
             result.append({"comparison": comparison, "species": info.species, "condition": CONDITIONS[info.condition],
                            "donor": unit_labels[info.species, str(info.donor_id)], "cell_type": info.cell_type, "state": info.state,
                            "x": float(coordinates[row, 0]), "y": float(coordinates[row, 1]), "status": status})
+            if include_row_index:
+                result[-1]["retained_cell_row"] = int(row)
     return result
 
 
@@ -418,12 +450,18 @@ def _legacy_panels(record, put):
                              "improvement": gain, "lower": lo, "upper": hi, "phase": "Held-out"})
         for coordinate in measure.get("coordinates", ()):
             put("reconstruction", panel=key, **coordinate)
+    for row in _panel_pareto_rows(eligible):
+        put("panel_pareto", **row)
+
+
+def _panel_pareto_rows(eligible):
+    """Compare coverage and held-out improvement at equal or smaller panel size."""
     for row in eligible:
         dominated = any(other["coverage"] >= row["coverage"] and other["improvement"] >= row["improvement"]
                         and other["size"] <= row["size"] and
                         (other["coverage"], other["improvement"], other["size"]) != (row["coverage"], row["improvement"], row["size"])
                         for other in eligible)
-        put("panel_pareto", **row, pareto=not dominated)
+        yield {**row, "pareto": not dominated}
 
 
 def adapt_saved_result(record, path):
@@ -467,3 +505,25 @@ def adapt_saved_result(record, path):
     return {"schema_version": SCHEMA_VERSION, "metadata": {"comparisons": {comparison: info},
             "label_orders": {"source": list(SOURCES), "condition": list(CONDITIONS)}},
             "tables": dict(tables)}
+
+
+def calibration_rows(record):
+    """Adapt the stored Monte Carlo point estimates and intervals."""
+    metrics = {
+        "type_i_error": ("False-positive rate", 0.05),
+        "coverage": ("Interval coverage", 0.95),
+    }
+    names = {"baseline_only": "No disease response", "equal_response": "Equal disease responses"}
+    rows = []
+    for size, by_scenario in record["results"].items():
+        for scenario, measurements in by_scenario.items():
+            for field, (metric, nominal) in metrics.items():
+                measurement = measurements[field]
+                lower, upper = measurement["mc95"]
+                rows.append({
+                    "comparison": "Interior Monte Carlo calibration",
+                    "scenario": names.get(scenario, scenario),
+                    "donors": int(size), "metric": metric, "nominal": nominal,
+                    "estimate": measurement["estimate"], "lower": lower, "upper": upper,
+                })
+    return rows

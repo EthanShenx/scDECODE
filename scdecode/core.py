@@ -530,7 +530,14 @@ def decompose(
         transported.append(parameters)
         changes.append(projection)
 
-    b, a = transported
+    return _decompose_transported(schema, metric, transported[1], transported[0], (changes[1], changes[0]))
+
+
+def _decompose_transported(schema, metric, a, b, projection_changes):
+    """Evaluate the 32 hybrids once on a pair of transported profiles in A, B order."""
+    if schema != metric.schema:
+        raise ValueError("Decomposition requires the metric's frozen schema.")
+    transported = (b, a)
     fields = ("type_mass", "state_mass", "mean", "log_sd", "dependence")
     n_hybrids = 1 << len(fields)
     support = np.asarray(schema.supported, dtype=bool)
@@ -593,5 +600,5 @@ def decompose(
         component_energies=component_energies,
         interactions=interactions,
         factorial_interactions=factorial_interactions,
-        projection_changes=(changes[1], changes[0]),
+        projection_changes=projection_changes,
     )

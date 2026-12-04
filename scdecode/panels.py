@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Hashable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations
 from numbers import Integral
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Generic, TypeVar
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -22,6 +22,8 @@ from scipy.stats import binomtest
 
 if TYPE_CHECKING:
     from .core import Decomposition
+
+Gene = TypeVar("Gene", int, str)
 
 
 @dataclass(frozen=True)
@@ -62,8 +64,8 @@ class DirectAttribution:
 
 
 @dataclass(frozen=True)
-class PanelCoverage:
-    genes: tuple[int, ...]
+class PanelCoverage(Generic[Gene]):
+    genes: tuple[Gene, ...]
     targets: dict[str, EnergyCoverage]
     signed_source_energy: dict[str, float]
     full_signed_source_energy: dict[str, float]
@@ -81,27 +83,28 @@ class PanelCoverage:
 
 
 @dataclass(frozen=True)
-class PanelSolution:
+class PanelSolution(Generic[Gene]):
     status: str
-    coverage: PanelCoverage | None
+    coverage: PanelCoverage[Gene] | None
     objective: float | None
     bound: float | None
     relative_gap: float | None
     message: str
 
     @property
-    def genes(self) -> tuple[int, ...] | None:
+    def genes(self) -> tuple[Gene, ...] | None:
         return self.coverage.genes if self.coverage is not None else None
 
 
 @dataclass(frozen=True)
-class PanelStability:
-    selection_frequency: dict[int, float]
+class PanelStability(Generic[Gene]):
+    selection_frequency: dict[Gene, float]
     mean_jaccard: float | None
     attempted: int
     feasible: int
     certified: int
     statuses: dict[str, int]
+    coverage_fractions: dict[str, tuple[float | None, ...]] = field(default_factory=dict)
 
 
 def _gene_set(genes: Iterable[int]) -> tuple[int, ...]:
@@ -379,6 +382,7 @@ def panel_stability(
     candidates = None if candidate_genes is None else _gene_set(candidate_genes)
     statuses: Counter[str] = Counter()
     panels = []
+    coverage_fractions = {target: [] for target in targets}
     known_genes = set(candidates or ())
     metric_owners = None
     for result in results:
@@ -392,10 +396,18 @@ def panel_stability(
         statuses[fitted.status] += 1
         if fitted.genes is not None:
             panels.append(set(fitted.genes))
+            for target in targets:
+                energy = fitted.coverage.targets[target]
+                fraction = energy.molecular_fraction if denominator == "molecular" else energy.full_fraction
+                coverage_fractions[target].append(fraction)
     counts = Counter(gene for panel in panels for gene in panel)
     frequency = {gene: counts[gene] / len(panels) for gene in sorted(known_genes)} if panels else {}
     jaccard = [len(i & j) / len(i | j) if i or j else 1.0 for i, j in combinations(panels, 2)]
-    return PanelStability(frequency, float(np.mean(jaccard)) if jaccard else None, sum(statuses.values()), len(panels), statuses["optimal"], dict(statuses))
+    return PanelStability(
+        frequency, float(np.mean(jaccard)) if jaccard else None, sum(statuses.values()),
+        len(panels), statuses["optimal"], dict(statuses),
+        {target: tuple(values) for target, values in coverage_fractions.items()},
+    )
 
 
 @dataclass(frozen=True)

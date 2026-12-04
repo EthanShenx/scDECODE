@@ -6,32 +6,11 @@ from pathlib import Path
 import subprocess
 
 from scdecode import viz
+from scdecode.viz_data import calibration_rows
 from scdecode.cli import add_palette_arguments
 
 
 SUPPLEMENT = "null-calibration"
-
-
-def calibration_rows(record):
-    """Adapt the stored Monte Carlo point estimates and intervals."""
-    metrics = {
-        "type_i_error": ("False-positive rate", 0.05),
-        "coverage": ("Interval coverage", 0.95),
-    }
-    names = {"baseline_only": "No disease response", "equal_response": "Equal disease responses"}
-    rows = []
-    for size, by_scenario in record["results"].items():
-        for scenario, measurements in by_scenario.items():
-            for field, (metric, nominal) in metrics.items():
-                measurement = measurements[field]
-                lower, upper = measurement["mc95"]
-                rows.append({
-                    "comparison": "Interior Monte Carlo calibration",
-                    "scenario": names.get(scenario, scenario),
-                    "donors": int(size), "metric": metric, "nominal": nominal,
-                    "estimate": measurement["estimate"], "lower": lower, "upper": upper,
-                })
-    return rows
 
 
 def render_calibration(source, output, *, formats, rscript=None, backend=None, dpi, base_size, width, height,

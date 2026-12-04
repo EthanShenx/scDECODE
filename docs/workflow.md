@@ -85,6 +85,99 @@ from the panel-validation experiment. When those measurements
 are unavailable, `plot --all` records the skipped panels.
 [Figure catalog and output schema](visualization.md)
 
+## Run the calculations in Python
+
+Start from the same JSON configuration used by the CLI. Alternatively, pass
+two AnnData objects, the ortholog DataFrame, and the analysis keywords to
+`prepare_cross_species_inputs()`. With a configuration path, the count-reading
+steps open and close the backed files themselves. With caller-owned backed
+AnnData, keep the files open through the last step that reads cell counts.
+
+```python
+import scdecode as scd
+
+inputs = scd.prepare_cross_species_inputs("examples/demo/config.json")
+print(inputs.qc)
+states = scd.use_annotated_cell_states(inputs)
+donors = scd.summarize_donor_state_profiles(inputs, states)
+composition = scd.summarize_cell_type_composition(donors)
+scd.pl.plot_cell_type_composition(composition, view="donor")
+```
+
+For learned states, supply reserved anchor genes and discovery donors.
+If the configuration already declares the split, start with
+`fit_cell_state_dictionary(inputs)`. To specify the split interactively, pass
+the complete list of discovery units as `(species, donor_id)` pairs.
+
+```python
+# Alternative to use_annotated_cell_states(), for an analysis with anchors.
+inputs = scd.split_discovery_and_estimation_donors(inputs, discovery_units)
+dictionary = scd.fit_cell_state_dictionary(inputs)
+states = scd.assign_cell_states(inputs, dictionary)
+donors = scd.summarize_donor_state_profiles(inputs, states)
+```
+
+Continue from either set of donor summaries. A discovery split automatically
+freezes molecular support, reference controls, and metric scales on discovery
+donors for use on the estimation donors.
+
+```python
+profiles = scd.estimate_adjusted_condition_profiles(donors)
+print(profiles.support)
+metric = scd.fit_control_metric(donors, profiles)
+responses = scd.compute_species_disease_responses(profiles)
+reference = scd.build_shared_control_reference(profiles, weight=0.5)
+transported = scd.transport_disease_responses(responses, reference)
+balanced = scd.decompose_response_discordance(transported, metric)
+print(balanced.decomposition.energy, balanced.decomposition.signed_contributions)
+scd.pl.plot_source_contribution_waterfall(balanced)
+
+# Evaluate the configured reference grid and run the same inference as the CLI.
+comparison = scd.evaluate_reference_sensitivity(balanced)
+uncertainty = scd.bootstrap_donor_uncertainty(donors, comparison)
+print(uncertainty.status)
+scd.pl.plot_source_contribution_forest(comparison, uncertainty=uncertainty)
+```
+
+The weight belongs to the first configured species. To explore a new grid,
+pass `weights=(0.1, 0.5, 0.9)` to `evaluate_reference_sensitivity()`.
+Each entry in `comparison.fit.reference_results` holds the vectors, energies,
+signed contributions, and interactions for that weight. Bootstrap inference
+uses the estimation donors, the balanced reference, and the configuration's draw
+count and seed. Set `iterations=` or `seed=` to override those values.
+
+### Resume from a checkpoint
+
+```python
+scd.save_checkpoint(donors, "results/demo/donors.h5")
+scd.save_checkpoint(comparison, "results/demo/comparison.h5")
+
+# In a new session, either checkpoint can be loaded independently.
+donors = scd.load_checkpoint("results/demo/donors.h5")
+comparison = scd.load_checkpoint("results/demo/comparison.h5")
+figure = scd.pl.plot_source_contribution_waterfall(comparison)
+```
+
+The HDF5 donor checkpoint stores summary arrays, donor metadata, design
+settings, and discovery summaries when present. It can support a new adjustment
+using covariates recorded in those summaries. The comparison checkpoint stores
+the adjusted profiles, frozen metric, design, and all evaluated decompositions.
+Use the donor checkpoint from the same analysis to resume bootstrap inference. Keep the original cell inputs to
+change state assignments or compute a new cell embedding. The CLI's existing
+fit JSON and plot-data JSON remain readable by the figure functions.
+
+### Gene panels, embeddings, and reporters
+
+| Function | Input and result |
+|---|---|
+| `compute_cell_state_embedding(states)` | Projects retained cells onto donor-balanced control PCA axes. Pass the coordinate table to `scd.pl.plot_cell_state_embedding()`. |
+| `attribute_discordance_to_genes(comparison)` | Returns gene energies and signed source contributions, plus plotting tables for attribution and network figures. |
+| `evaluate_gene_panel_coverage(comparison, genes)` | Measures direct coverage by ortholog ID, counting an edge when both genes belong to the panel. |
+| `select_minimum_gene_panel(comparison, {"overall": 0.8})` | Returns the solver status, selected gene IDs, and achieved coverage at the requested threshold. |
+| `compute_gene_panel_frontier(comparison, sizes=[1, 2, 4])` | Returns one panel solution per size budget. |
+| `assess_gene_panel_stability(refits, {"overall": 0.8})` | Compares panel selections across resampled decompositions on the same coordinates. |
+| `evaluate_heldout_reporter_reconstruction(discovery, validation, schema, panels, reporter_modules, direct_coverage=coverage)` | Each donor set supplies an independent pair of input and reporter aliquot summaries. Pass a mapping of panel names to gene IDs and matching held-out direct coverage results to obtain both reporter figures. |
+
 ## Interpret the comparison
 
 The total measures squared separation between transported disease

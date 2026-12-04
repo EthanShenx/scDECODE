@@ -227,6 +227,44 @@ def _view(tables, filters):
 
 
 
+def _plot_filters(cell_type, state, source, gene, module, comparison):
+    return {key: [value] if isinstance(value, str) else list(value) for key, value in
+               {"cell_type": cell_type, "state": state, "source": source, "gene": gene,
+                "module": module, "comparison": comparison}.items()}
+
+
+
+def _selected_tables(available, name, spec, filters):
+    all_tables = {key: available.get(key, []) for key in (spec.table, *spec.optional)}
+    selected = _view(_filter(all_tables, filters, name), filters)
+    rows = selected[spec.table]
+    if not rows:
+        raise VisualizationError(f"No eligible saved rows in {spec.table} after filters.")
+    columns = set().union(*(row.keys() for row in rows))
+    absent = set(spec.columns) - columns
+    if absent:
+        raise VisualizationError(f"Saved {spec.table} lacks {', '.join(sorted(absent))}.")
+    return selected
+
+
+def _color_levels(bundle):
+    color_tables = bundle["tables"]
+    color_levels = {}
+    for key in ("species", "condition", "cell_type", "state", "source", "module", "comparison",
+                "status", "panel", "basis", "kind", "method"):
+        values = list(bundle.get("metadata", {}).get("label_orders", {}).get(key, ()))
+        seen = set(values)
+        for rows in color_tables.values():
+            for row in rows:
+                for name in (key, key + "_a", key + "_b"):
+                    value = row.get(name)
+                    if isinstance(value, str) and value and value not in seen:
+                        values.append(value)
+                        seen.add(value)
+        color_levels[key] = values
+    return color_levels
+
+
 def _backend_name(backend, rscript):
     if backend is None:
         return "r" if rscript is not None else "python"
@@ -308,22 +346,14 @@ def plot(
     root = Path(results)
     destination = Path(output) if output else (root if root.is_dir() else root.parent) / f"figures-{backend}"
     available = bundle["tables"]
-    filters = {key: [value] if isinstance(value, str) else list(value) for key, value in
-               {"cell_type": cell_type, "state": state, "source": source, "gene": gene,
-                "module": module, "comparison": comparison}.items()}
+    filters = _plot_filters(cell_type, state, source, gene, module, comparison)
     jobs, skipped = [], {}
     for name in choices:
         spec = PLOTS[name]
-        all_tables = {key: available.get(key, []) for key in (spec.table, *spec.optional)}
-        selected = _view(_filter(all_tables, filters, name), filters)
-        rows = selected[spec.table]
-        if not rows:
-            skipped[name] = f"No eligible saved rows in {spec.table} after filters."
-            continue
-        columns = set().union(*(row.keys() for row in rows))
-        absent = set(spec.columns) - columns
-        if absent:
-            skipped[name] = f"Saved {spec.table} lacks {', '.join(sorted(absent))}."
+        try:
+            selected = _selected_tables(available, name, spec, filters)
+        except VisualizationError as error:
+            skipped[name] = str(error)
             continue
         directory = destination / spec.category
         default_size = (spec.width, spec.height)
@@ -345,20 +375,7 @@ def plot(
     gallery = None
     rendered = {}
     if jobs:
-        color_tables = available
-        color_levels = {}
-        for key in ("species", "condition", "cell_type", "state", "source", "module", "comparison",
-                    "status", "panel", "basis", "kind", "method"):
-            values = bundle["metadata"]["label_orders"].get(key, [])
-            seen = set(values)
-            for rows in color_tables.values():
-                for row in rows:
-                    for name in (key, key + "_a", key + "_b"):
-                        value = row.get(name)
-                        if isinstance(value, str) and value and value not in seen:
-                            values.append(value)
-                            seen.add(value)
-            color_levels[key] = values
+        color_levels = _color_levels(bundle)
         report = _render_request({"jobs": jobs, "metadata": bundle["metadata"], "levels": color_levels,
                                   "skipped": skipped, "gallery": str((destination / "index.html").resolve())},
                                  backend, rscript, timeout)

@@ -11,6 +11,23 @@ independently processed pool whose constituent animals cannot be resolved.
 
 [View the scSAID psoriasis case study](#scsaid-psoriasis-case-study)
 
+## Run the analysis step by step
+
+For an interactive analysis, start with donor summaries. This example produces
+its first figure before any disease model or bootstrap runs.
+
+```python
+import scdecode as scd
+
+inputs = scd.prepare_cross_species_inputs("examples/demo/config.json")
+states = scd.use_annotated_cell_states(inputs)
+donors = scd.summarize_donor_state_profiles(inputs, states)
+composition = scd.summarize_cell_type_composition(donors)
+figure = scd.pl.plot_cell_type_composition(composition, view="donor")
+```
+
+[Continue the stepwise analysis and resume from checkpoints](docs/workflow.md#run-the-calculations-in-python) · [Named plotting functions](docs/visualization.md#draw-a-single-figure-in-python)
+
 ## Reproduce the experiments
 
 ```sh
