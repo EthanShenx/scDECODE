@@ -4,13 +4,23 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, wraps
 from itertools import combinations
 from math import isqrt
 from numbers import Integral
+from os import getenv
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+
+_gft_to_correlation_rust = None
+if getenv("FAST_ANYTHING_DISABLE") != "1":
+    try:
+        from .fa_scdecode_core_gft_to_correlation import gft_to_correlation as _gft_to_correlation_rust
+    except ImportError:
+        pass
+
+_DEFAULT_FLOAT_ERRORS = {"divide": "warn", "over": "warn", "under": "ignore", "invalid": "warn"}
 
 
 FloatArray = NDArray[np.float64]
@@ -171,6 +181,34 @@ def gft_to_correlation(
             return correlation
         logarithm[diagonal] -= log_diagonal
     raise ValueError("GFT inversion did not converge.")
+
+
+_gft_to_correlation_python = gft_to_correlation
+if _gft_to_correlation_rust is not None:
+    @wraps(_gft_to_correlation_python)
+    def gft_to_correlation(
+        values: ArrayLike,
+        size: int | None = None,
+        *,
+        tolerance: float = 1e-10,
+        max_iterations: int = 500,
+    ) -> FloatArray:
+        # scDECODE modules contain at most 32 genes. Keep Python coercion and
+        # NumPy error handling for inputs outside the estimator's usual path.
+        if (
+            type(values) is np.ndarray
+            and values.dtype == np.float64
+            and values.ndim == 1
+            and values.size <= 32 * 31 // 2
+            and values.flags.aligned
+            and (size is None or (type(size) is int and 1 <= size <= 32))
+            and type(tolerance) is float and tolerance == 1e-10
+            and type(max_iterations) is int and max_iterations == 500
+            and np.geterr() == _DEFAULT_FLOAT_ERRORS
+            and np.max(np.abs(values), initial=0.0) <= 1e6
+        ):
+            return _gft_to_correlation_rust(values, size)
+        return _gft_to_correlation_python(values, size, tolerance=tolerance, max_iterations=max_iterations)
 
 
 def _correlation_edges(

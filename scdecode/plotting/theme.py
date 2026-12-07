@@ -13,11 +13,11 @@ from plotnine import scale_color_gradientn, scale_fill_gradientn
 
 NEUTRAL = "#B8BEC4"
 SOURCE_LABELS = {
-    "composition": "Cell-type composition",
-    "state": "State occupancy",
+    "composition": "Cell type composition",
+    "state": "Subtype occupancy",
     "mean": "Mean expression",
     "variability": "Marginal variability",
-    "dependence": "Within-state dependence",
+    "dependence": "Within-subtype dependence",
     "overall": "Overall",
 }
 SOURCES = tuple(key for key in SOURCE_LABELS if key != "overall")
@@ -28,7 +28,7 @@ _FAMILIES = {
 }
 _CATALOG = {name.lower(): (kind, name) for kind, names in _FAMILIES.items() for name in names.split()}
 _DEFAULTS = {"categorical_palette": "Dark2", "diverging_palette": "RdBu", "sequential_palette": "Blues"}
-_MISSING = re.compile(r"unresolved|missing|unsupported|unmatched • none|unavailable|^unknown$|^unassigned$", re.I)
+_MISSING = re.compile(r"unresolved|missing|unsupported|unmatched\s*[,·•]\s*none|unavailable|^unknown$|^unassigned$", re.I)
 _RGB_TO_XYZ = np.array([[.4124564, .3575761, .1804375],
                         [.2126729, .7151522, .0721750],
                         [.0193339, .1191920, .9503041]])
@@ -109,23 +109,37 @@ class PaletteMeta:
     def __init__(self, levels, opts):
         self.names = palette_names(opts)
         self.levels = {key: _ordered(values) for key, values in levels.items()}
+        if "subtype" in self.levels:
+            self.levels["state"] = _ordered([*self.levels.get("state", ()), *self.levels.pop("subtype")])
         self.levels["source"] = _ordered([*SOURCES, *self.levels.get("source", ())])
         self.used = {}
         self.diverging = _swatches(self.names["diverging_palette"])
         if self.names["diverging_palette"] == "RdBu":
             self.diverging.reverse()
         self.sequential = _swatches(self.names["sequential_palette"])
-        self._registered = {key: self._map(values) for key, values in self.levels.items()}
+        self._registered = {key: self._map(key, values) for key, values in self.levels.items()}
 
-    def _map(self, values):
+    def _map(self, key, values):
         result = dict.fromkeys(values, NEUTRAL)
-        groups = [v for v in values if not _MISSING.search(v)]
+        groups = [v for v in values if not _MISSING.search(v) and
+                  not (key in ("cell_type", "state") and v.casefold() in ("overall", "all"))]
         if not groups:
             return result
         name = self.names["categorical_palette"]
         brewer = _brewer(name)
         n = len(groups)
-        if n > brewer.bpal.max_colors:
+        if (n > brewer.bpal.max_colors and key in ("cell_type", "state")
+                and _CATALOG[name.lower()][0] == "qual"):
+            # Keep the distinct Brewer hues before adding darker and lighter variants.
+            base = np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in _swatches(name)])
+            colors = list(_swatches(name))
+            banks = (n - 1) // len(base)
+            for bank in range(1, banks + 1):
+                step, span = (bank + 1) // 2, 2 * ((banks + 1) // 2)
+                target = 0 if bank % 2 else 255
+                shaded = ((span - step) * base + step * target) // span
+                colors.extend("#%02X%02X%02X" % tuple(row) for row in shaded)
+        elif n > brewer.bpal.max_colors:
             # R's colorRampPalette interpolates normalized RGB before truncating to bytes.
             rgb = np.array([to_rgb(col) for col in _swatches(name)])
             stops = np.linspace(0, 1, len(rgb))
@@ -141,13 +155,20 @@ class PaletteMeta:
             family = _CATALOG[name.lower()][0]
             if n < 3 and family != "qual":
                 colors = [colors[-1]] if n == 1 else [colors[0 if family == "div" else 1], colors[-1]]
+        if key == "state":
+            # The lighter swatches distinguish subtype fills from cell type outlines,
+            # including when a parent and its only subtype have the same label.
+            colors = ["#%02X%02X%02X" % tuple((3 * int(c[i:i+2], 16) + 255) // 4
+                                               for i in (1, 3, 5)) for c in colors]
         result.update(zip(groups, colors))
         return result
 
     def colors(self, key, values):
+        if key == "subtype":
+            key = "state"
         values = _ordered(values)
         registered = self._registered.get(key, {})
-        mapping = self._map(_ordered([*registered, *values]))
+        mapping = self._map(key, _ordered([*registered, *values]))
         mapping.update(registered)
         selected = {value: mapping[value] for value in values}
         self.used.setdefault(key, {}).update(selected)

@@ -7,8 +7,9 @@ build/
 dist/
 data/
 *.h5ad
-!/examples/demo/species-a.h5ad
-!/examples/demo/species-b.h5ad
+!/examples/demo/*.h5ad
+/rust/gft_to_correlation/target/
+/scdecode/fa_scdecode_core_gft_to_correlation.so
 
 /Rplots.pdf
 /references/

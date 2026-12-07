@@ -1,0 +1,31 @@
+{
+  "registered_stage": "before opening replication pathways or inspecting discovery nominations",
+  "biological_controls": [
+    {
+      "study": "Tsukui et al., 2020",
+      "doi": "10.1038/s41467-020-15647-5",
+      "geo": "GSE132771",
+      "question": "Are CTHRC1-positive collagen-producing fibroblasts localized in fibrotic lesions in both species?",
+      "measurement": "Published mouse fibroblast RNA localization and human IPF RNAscope and antibody staining of fibroblastic foci, with collagen expression and histology.",
+      "use": "Shared cell-population localization control. Quantitative equality or divergence of cell-type pathway means is outside this assay."
+    }
+  ],
+  "spatial_measurement": {
+    "study": "Franzen et al., 2024",
+    "doi": "10.1038/s41588-024-01819-2",
+    "geo": "GSE267904",
+    "human": "4 IPF donors and 4 control donors, multiple sections per donor",
+    "mouse": "Separate day 7 and day 21 cohorts, each 6 bleomycin and 3 vehicle mice",
+    "assay": "10x Visium spots and tissue histology",
+    "comparisons": "Retain both mouse days as separate sensitivities. Compare human IPF minus control with mouse injury minus vehicle. Keep independent animals and donors as units when raw specimen-level summaries are available. Keep sections from one donor together.",
+    "method": "Prefer the published histology-defined fibrotic vs control tissue region gene effects. Keep the original signed human effect and each signed mouse effect and calculate their equal-weight mean over mapped members of every nominated Hallmark pathway. Report incomplete gene coverage rather than equating missing differential expression records to zero. Track whether any source table is thresholded, contains a sufficient unbiased universe, supplies donor IDs, or enables uncertainty.",
+    "reference_reuse": "Published cell2location density estimates reused Habermann for human and Strunz for mouse. Do not use those estimates as independent cell-type validation.",
+    "interpretation": "Spatial spots mix cells, and day 7 and day 21 bracket day 14. A tissue result can corroborate a tissue direction, but cannot independently confirm or contradict the day-14 cell-type pathway contrast."
+  },
+  "nomination_rule": {
+    "selection": "Three largest frozen scDECODE absolute pathway gaps across eligible discovery cell types. Use the same signed gap, frozen weights, cell type and tie rule as the primary benchmark. Evaluate all three, including missing and contradictory cases.",
+    "replication": "Signed human IPF change minus young day-14 mouse change must have discovery direction and a Bonferroni-adjusted interval beyond absolute 0.25 mean log2-expression units. Report effect and interval for every nomination.",
+    "independent_validation_required": "A separate assay must identify the same cell type and pathway in both species, with the eligible mouse stage, independently sourced specimens, an unbiased frozen gene mapping, and quantitative disease-control group differences with biological-unit uncertainty. Without those measurements classify the independent validation as unavailable or compartment-only.",
+    "output_for_each": ["cell_type", "pathway", "signed_prediction", "signed_replication_gap", "simultaneous_interval", "replication_direction_and_materiality", "orthogonal_assay", "cell_type_and_stage_match", "evidence_status"]
+  }
+}

@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import cached_property
-from itertools import chain
 from numbers import Integral
 
 import numpy as np
@@ -13,12 +12,12 @@ import pandas as pd
 from scipy import sparse
 
 from .core import Decomposition
-from .panels import PanelCoverage, direct_attribution, evaluate_panel, panel_frontier, panel_stability, solve_panel
+from .panels import PanelCoverage, direct_attribution, evaluate_panel
 from .reporters import ReporterEvaluation, evaluate_reporter_panel
 from .summaries import DonorSummaries
 from .viz_data import (
     OVERALL, _collector, _composition_rows, _panel_pareto_rows, _vector_tables,
-    embedding_table,
+    embedding_table, schema_label_orders,
 )
 
 
@@ -29,12 +28,13 @@ def _label(comparison, default):
     return value
 
 
-def summarize_cell_type_composition(profiles, schema=None, *, comparison=None):
+def summarize_cell_type_composition(profiles, schema=None, *, comparison=None, include_subtypes=False):
     """Return captured cell-type fractions per donor/condition and their group means.
 
     Accept donor-state profiles from summarize_donor_state_profiles() or a
     DonorSummaries and its Schema. Each biological unit carries equal weight
     within its species and condition, regardless of how many cells were captured.
+    Set include_subtypes=True to also return fractions within each parent cell type.
     """
     if isinstance(profiles, DonorSummaries):
         if schema is None:
@@ -51,11 +51,9 @@ def summarize_cell_type_composition(profiles, schema=None, *, comparison=None):
     if np.any(summaries.counts.sum(axis=1) <= 0):
         raise ValueError("Each donor/condition needs a positive captured cell count")
     tables, put = _collector(_label(comparison, default_label))
-    _composition_rows(summaries, schema, put, include_states=False)
+    _composition_rows(summaries, schema, put, include_states=include_subtypes)
     frame = pd.DataFrame.from_records(tables["composition"])
-    frame.attrs["label_orders"] = {
-        "species": list(species), "condition": ["Control", "Disease"], "cell_type": list(schema.types),
-    }
+    frame.attrs["label_orders"] = schema_label_orders(species, schema)
     return frame
 
 
@@ -68,7 +66,7 @@ def compute_cell_state_embedding(assigned, features=None, *, comparison=None, se
     split, when present, trains the axes on discovery controls and displays the
     estimation cells. An explicit feature matrix must follow retained cell order.
     Alternatively pass cell metadata and an aligned feature matrix.
-    cap limits displayed cells per donor, condition, cell type and state.
+    cap limits displayed cells per donor, condition, cell type and subtype.
     Set cap=None to return all eligible cells. The retained_cell_row index maps
     each coordinate back to its row in the pooled retained cell metadata.
     """
@@ -77,6 +75,8 @@ def compute_cell_state_embedding(assigned, features=None, *, comparison=None, se
     statuses = None
     if isinstance(assigned, pd.DataFrame):
         obs = assigned
+        if "state" not in obs and "subtype" in obs:
+            obs = obs.rename(columns={"subtype": "state"})
         required = {"donor_id", "condition", "species", "state", "cell_type"}
         if missing := required.difference(obs):
             raise ValueError(f"Cell metadata lacks required embedding columns {sorted(missing)}")
@@ -88,12 +88,14 @@ def compute_cell_state_embedding(assigned, features=None, *, comparison=None, se
             raise ValueError("Supply aligned features with cell metadata")
         species = tuple(obs.species.unique())
         cell_types = tuple(obs.cell_type.unique())
+        subtypes = tuple(obs.state.unique())
         default_label = " vs ".join(map(str, species))
     else:
         prepared = assigned.prepared
         obs = pd.concat(assigned.cell_obs)
         default_label = prepared.comparison
         species, cell_types = prepared.species, assigned.schema.types
+        subtypes = tuple(dict.fromkeys(label for _, label in assigned.schema.flat_states))
         if features is None:
             anchors = prepared.anchor_features
             if all(block is not None and block.shape[1] >= 2 for block in anchors):
@@ -127,8 +129,12 @@ def compute_cell_state_embedding(assigned, features=None, *, comparison=None, se
     frame = pd.DataFrame.from_records(rows, columns=columns).set_index("retained_cell_row")
     frame.attrs["label_orders"] = {
         "species": list(species), "condition": ["Control", "Disease"], "cell_type": list(cell_types),
+        "state": list(subtypes),
     }
     return frame
+
+
+compute_cell_subtype_embedding = compute_cell_state_embedding
 
 
 def _point(value):
@@ -156,32 +162,29 @@ def _indices(schema, genes):
 
 @dataclass(frozen=True)
 class GeneAttribution:
-    """Gene-owned energy and signed source contributions with state-level plot tables."""
+    """Gene-owned energy and signed source contributions with subtype-level plot tables."""
 
     gene_energy: dict[str, float]
     gene_source_energy: dict[str, dict[str, float]]
     decomposition: Decomposition
     comparison: str
-    panel_genes: tuple[str, ...]
 
     @cached_property
     def plot_tables(self):
         tables, put = _collector(self.comparison)
-        _vector_tables(self.decomposition, put, panels=set(self.panel_genes),
+        _vector_tables(self.decomposition, put,
                        include={"attribution", "gene_free", "network"})
         return {name: tables[name] for name in ("attribution", "gene_free", "network")}
 
 
-def attribute_discordance_to_genes(decomposition, *, comparison=None, panel_genes=()):
+def attribute_discordance_to_genes(decomposition, *, comparison=None):
     """Allocate molecular coordinates to orthologs, splitting each edge equally.
 
     gene_energy includes only molecular coordinates. The separate gene_free
-    plot table retains contributions from structural coordinates. panel_genes
-    annotates selected genes and network endpoints for the figures.
+    plot table retains contributions from structural coordinates.
     """
     point = _point(decomposition)
     schema = point.metric.schema
-    panels = tuple(schema.genes[i] for i in _indices(schema, panel_genes))
     default_label = getattr(decomposition, "comparison", None) or "Cross-species comparison"
     weight = getattr(decomposition, "weight", 0.5)
     if weight != 0.5:
@@ -190,17 +193,11 @@ def attribute_discordance_to_genes(decomposition, *, comparison=None, panel_gene
     energy = {schema.genes[i]: value for i, value in direct.gene_energy.items()}
     sources = {source: {schema.genes[i]: value for i, value in values.items()}
                for source, values in direct.gene_source_energy.items()}
-    return GeneAttribution(energy, sources, point, _label(comparison, default_label), panels)
+    return GeneAttribution(energy, sources, point, _label(comparison, default_label))
 
 
 def _named_coverage(schema, coverage):
     return replace(coverage, genes=tuple(schema.genes[i] for i in coverage.genes))
-
-
-def _named_solution(schema, solution):
-    if solution.coverage is None:
-        return solution
-    return replace(solution, coverage=_named_coverage(schema, solution.coverage))
 
 
 def evaluate_gene_panel_coverage(decomposition, genes):
@@ -208,53 +205,6 @@ def evaluate_gene_panel_coverage(decomposition, genes):
     point = _point(decomposition)
     schema = point.metric.schema
     return _named_coverage(schema, evaluate_panel(point, _indices(schema, genes)))
-
-
-def select_minimum_gene_panel(decomposition, targets, *, candidate_genes=None, denominator="molecular",
-                              time_limit=None):
-    """Find the smallest panel meeting every declared coverage target in the frozen metric."""
-    point = _point(decomposition)
-    schema = point.metric.schema
-    candidates = None if candidate_genes is None else _indices(schema, candidate_genes)
-    solution = solve_panel(point, targets, candidate_genes=candidates, denominator=denominator,
-                           time_limit=time_limit)
-    return _named_solution(schema, solution)
-
-
-def compute_gene_panel_frontier(decomposition, sizes, *, targets=("overall",), candidate_genes=None,
-                                denominator="molecular", time_limit=None):
-    """Return the best worst-target coverage and selected gene IDs for each size budget."""
-    point = _point(decomposition)
-    schema = point.metric.schema
-    candidates = None if candidate_genes is None else _indices(schema, candidate_genes)
-    if isinstance(targets, str):
-        targets = (targets,)
-    frontier = panel_frontier(point, sizes, targets=targets, candidate_genes=candidates,
-                              denominator=denominator, time_limit=time_limit)
-    return {size: _named_solution(schema, solution) for size, solution in frontier.items()}
-
-
-def assess_gene_panel_stability(decompositions, targets, *, candidate_genes=None, denominator="molecular",
-                                time_limit=None):
-    """Compare selections and target coverage fractions across supplied resampled decompositions."""
-    points = map(_point, decompositions)
-    first = next(points, None)
-    if first is None:
-        raise ValueError("Supply at least one resampled decomposition")
-    schema = first.metric.schema
-    candidates = None if candidate_genes is None else _indices(schema, candidate_genes)
-
-    def aligned_points():
-        for point in chain((first,), points):
-            if point.metric.schema != schema or point.metric.families != first.metric.families:
-                raise ValueError("Resampled decompositions must use the same ordered gene and state coordinates")
-            yield point
-
-    result = panel_stability(aligned_points(), targets, candidate_genes=candidates,
-                             denominator=denominator, time_limit=time_limit)
-    return replace(result, selection_frequency={
-        schema.genes[i]: value for i, value in result.selection_frequency.items()
-    })
 
 
 @dataclass(frozen=True)
@@ -284,7 +234,7 @@ def evaluate_heldout_reporter_reconstruction(discovery, validation, schema, pane
         if split[0] is split[1]:
             raise ValueError("Input and reporter measurements must come from independent aliquots")
     comparison = _label(comparison, " vs ".join(map(str, discovery[0].obs.species.unique())))
-    panels = panel if isinstance(panel, Mapping) else {"Selected panel": panel}
+    panels = panel if isinstance(panel, Mapping) else {"Supplied gene set": panel}
     if not panels:
         raise ValueError("Supply at least one gene panel")
     if isinstance(direct_coverage, PanelCoverage) and len(panels) == 1:
@@ -304,7 +254,7 @@ def evaluate_heldout_reporter_reconstruction(discovery, validation, schema, pane
         if direct_coverage is not None and (
             not isinstance(coverage, PanelCoverage) or set(_indices(schema, coverage.genes)) != set(indices)
         ):
-            raise ValueError(f"Direct coverage for {label!r} must describe the same selected genes")
+            raise ValueError(f"Direct coverage for {label!r} must describe the same genes")
         measured = evaluate_reporter_panel(
             discovery, validation, schema, indices, modules, covariates=covariates,
             study=study, min_donors=min_donors, n_resamples=n_resamples, seed=seed, alpha=alpha,

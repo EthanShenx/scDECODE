@@ -104,6 +104,38 @@ def simulate_cells(scenario="mixed", *, donors=12, cells=220, seed=42):
     return Simulation(np.vstack(matrices), obs, schema, controls, cases)
 
 
+def fit_simulated_population(simulation, seed):
+    """Observe the simulated log abundances through a fixed multinomial UMI assay.
+
+    The scenario names describe interventions on the continuous generating
+    parameters. The fixed-depth assay measures relative counts given a
+    constant reference log-abundance. An equal additive response on the log
+    scale can therefore give different measured responses across baselines.
+    All generated cells supply 32 panel-plus-reference UMIs. The fit uses
+    all cells for occupancy and a molecular draw depth of three.
+    """
+    from anndata import AnnData
+    from scipy.special import softmax
+    from .population_inputs import run_population_anndata
+
+    schema = simulation.schema
+    genes = [*schema.genes, "reference"]
+    rates = softmax(np.column_stack((simulation.matrix, np.zeros(len(simulation.obs)))), axis=1)
+    rng = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=(1,)))
+    counts = rng.multinomial(32, rates)
+    datasets = []
+    species = tuple(simulation.controls)
+    for name in species:
+        rows = simulation.obs.species == name
+        obs = simulation.obs.loc[rows].copy()
+        obs.index = obs.index.map(str)
+        datasets.append(AnnData(counts[rows], obs=obs, var=pd.DataFrame(index=genes)))
+    registry = pd.DataFrame({key: genes for key in ("ortholog_id", *species)})
+    return run_population_anndata(*datasets, registry, species=species, molecular_genes=schema.genes,
+                                  normalization_genes=["reference"], state_levels=dict(zip(schema.types, schema.states)),
+                                  seed=seed)
+
+
 def _wilson(successes, n):
     ci = binomtest(successes, n).proportion_ci(method="wilson")
     return {"estimate": successes / n, "mc95": [float(ci.low), float(ci.high)], "events": successes}

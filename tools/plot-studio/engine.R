@@ -3,25 +3,28 @@ studio_catalog <- function(root) {
   figures <- data.frame(
     id = c("disease-response-concordance", "baseline-calibration", "source-waterfall",
            "source-forest", "cell-type-source-heatmap", "source-interaction-heatmap", "source-higher-order-interactions",
-           "cell-state-embedding", "cell-composition-group", "cell-composition-donor",
-           "source-gene-heatmap", "top-discordance-genes", "correlation-response-heatmap",
+           "cell-state-embedding", "cell-composition-group", "cell-composition-donor", "cell-composition-subtype",
+           "source-gene-heatmap", "top-discordance-genes", "top-discordance-genes-variability", "correlation-response-heatmap",
            "dependency-network"),
     label = c("疾病反应一致性", "基线校准", "来源贡献瀑布图", "来源贡献森林图",
-              "细胞类型与来源热图", "两两来源交互热图", "高阶来源交互图", "细胞状态嵌入图",
-              "细胞组成 · 组均值", "细胞组成 · 生物学重复", "基因归因热图",
-              "基因贡献排名", "相关性反应热图", "基因依赖网络"),
-    category = rep(c("overall", "decomposition", "landscape", "attribution"), c(2, 5, 3, 4)),
-    module = rep(c("overall", "cells", "genes"), c(7, 3, 4))
+              "细胞类型与来源热图", "两两来源交互热图", "高阶来源交互图", "细胞类型与亚型嵌入图",
+              "细胞组成 · 组均值", "细胞组成 · 生物学重复", "各细胞类型内的亚型比例", "组织差异的基因归因",
+              "同一亚型内的平均表达变化", "同一亚型内的表达变异性变化", "相关性反应热图", "基因依赖网络"),
+    category = rep(c("overall", "decomposition", "landscape", "attribution"), c(2, 5, 4, 5)),
+    module = rep(c("overall", "cells", "genes"), c(7, 4, 5))
   )
   case <- "results/psoriasis/scsaid-analysis"
   entries <- lapply(seq_len(nrow(figures)), function(i) {
     row <- figures[i, ]
-    name <- sub("^cell-composition-(group|donor)$", "cell-composition", row$id)
-    directory <- if (row$id == "cell-composition-donor") "replicate-composition" else "figures"
+    name <- sub("^cell-composition-(group|donor|subtype)$", "cell-composition", row$id)
+    directory <- switch(row$id, "cell-composition-donor" = "replicate-composition",
+                        "cell-composition-subtype" = "within-type-composition",
+                        "top-discordance-genes-variability" = "within-state-variability", "figures")
+    if (row$id == "top-discordance-genes-variability") name <- "top-discordance-genes"
     base <- file.path(case, directory, row$category, name)
     list(id = row$id, label = row$label, name = name,
          source = file.path("scdecode/visualization", paste0(row$module, ".R")),
-         function_name = paste0("sc_plot_", chartr("-", "_", name)),
+         function_name = if (name == "cell-state-embedding") "sc_plot_cell_subtype_embedding" else paste0("sc_plot_", chartr("-", "_", name)),
          data_path = paste0(base, ".data.json"), settings_path = paste0(base, ".plot.json"))
   })
   setNames(entries, figures$id)
@@ -32,7 +35,7 @@ studio_helpers <- function(root) {
   # referenced indirectly by another helper or plot function.
   suppressPackageStartupMessages(library(ggplot2))
   env <- new.env(parent = globalenv())
-  for (module in c("theme", "overall", "cells", "genes", "panels", "robustness")) {
+  for (module in c("theme", "hierarchy", "overall", "cells", "genes", "panels", "robustness")) {
     sys.source(file.path(root, "scdecode/visualization", paste0(module, ".R")), envir = env)
   }
   env
@@ -48,6 +51,7 @@ studio_load <- function(root, entry) {
   settings <- read_json(entry$settings_path)$settings
   if (entry$id == "cell-composition-group") settings$view <- "group"
   if (entry$id == "cell-composition-donor") settings$view <- "donor"
+  if (entry$id == "cell-composition-subtype") settings$view <- "subtype"
   path <- file.path(root, entry$source)
   definitions <- parse(path, keep.source = TRUE, encoding = "UTF-8")
   match <- which(vapply(as.list(definitions), function(x) {

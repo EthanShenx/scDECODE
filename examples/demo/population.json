@@ -1,0 +1,24 @@
+{
+  "method": "population",
+  "comparison": "Synthetic disease response on a common UMI panel",
+  "species": ["Species A", "Species B"],
+  "datasets": {"Species A": "species-a.h5ad", "Species B": "species-b.h5ad"},
+  "orthologs": "orthologs.tsv",
+  "analysis": {
+    "molecular_genes": ["response_1", "response_2"],
+    "normalization_genes": ["reference_1", "reference_2"],
+    "state_levels": {
+      "Epithelial": ["Basal", "Activated", "Unassigned"],
+      "Immune": ["Resting", "Activated", "Unassigned"],
+      "Unassigned": ["Unassigned"]
+    },
+    "unmatched_states": [["Epithelial", "Unassigned"], ["Immune", "Unassigned"], ["Unassigned", "Unassigned"]],
+    "study": "study",
+    "min_donors": 8,
+    "depth": 3,
+    "confidence": 0.95,
+    "cell_draws": 32,
+    "split_repeats": 16,
+    "seed": 1729
+  }
+}

@@ -103,6 +103,7 @@ def write_demo(output):
     )
     crosswalk.to_csv(output / "orthologs.tsv", sep="\t", index=False)
     config = {
+        "method": "moment",
         "comparison": "Synthetic disease response",
         "species": list(SPECIES),
         "datasets": species_files,

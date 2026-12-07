@@ -1,0 +1,121 @@
+{
+  "function": "scdecode.core.gft_to_correlation",
+  "environment": {
+    "platform": "Darwin arm64",
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "scipy": "1.14.1",
+    "rustc": "1.100.0",
+    "fast_anything": "0.8.6"
+  },
+  "verification": {
+    "fast_anything_atlas_calls_passed": 1720,
+    "independent_binary64_comparison": [
+      {
+        "workload": "atlas",
+        "cases": 1720,
+        "returns": 1720,
+        "native_calls": 1720,
+        "outputs_compared": true
+      },
+      {
+        "workload": "simulation",
+        "cases": 720,
+        "returns": 720,
+        "native_calls": 720,
+        "outputs_compared": true
+      },
+      {
+        "workload": "bootstrap",
+        "cases": 16864,
+        "returns": 16864,
+        "native_calls": 16864,
+        "outputs_compared": true
+      },
+      {
+        "workload": "edges",
+        "cases": 225,
+        "returns": 194,
+        "errors": 31,
+        "native_calls": 182,
+        "outputs_compared": false
+      }
+    ],
+    "function_replay": {
+      "original_ns": 110060.27086486304,
+      "rust_ns": 49953.197594732046,
+      "speedup": 2.203267781930135
+    }
+  },
+  "whole_workloads": {
+    "method": "fast-anything bench, interleaved fresh processes",
+    "timed_runs_per_implementation": 5,
+    "cases": {
+      "atlas": {
+        "name": "Psoriasis atlas",
+        "input_cells": 50783,
+        "python_seconds": {
+          "median": 2.461730042,
+          "mean": 2.464521,
+          "min": 2.4543274999999998,
+          "max": 2.47647875,
+          "stddev": 0.00754641204546614
+        },
+        "rust_seconds": {
+          "median": 2.390335792,
+          "mean": 2.3892934416000005,
+          "min": 2.364294541,
+          "max": 2.410443042,
+          "stddev": 0.01523631762477793
+        },
+        "speedup": 1.0298678747307985,
+        "wall_time_reduction_percent": 2.9001656876233572
+      },
+      "simulation": {
+        "name": "Mixed simulation",
+        "donors_per_arm": 12,
+        "seed": 42,
+        "python_seconds": {
+          "median": 1.030538584,
+          "mean": 1.0228158168,
+          "min": 0.997765875,
+          "max": 1.033589666,
+          "stddev": 0.013398754809403576
+        },
+        "rust_seconds": {
+          "median": 1.030065042,
+          "mean": 1.0223261583999999,
+          "min": 0.993381958,
+          "max": 1.040468167,
+          "stddev": 0.0174410799219635
+        },
+        "speedup": 1.0004597204843304,
+        "wall_time_reduction_percent": 0.04595092385207833
+      },
+      "bootstrap": {
+        "name": "Synthetic bootstrap",
+        "input_cells": 20044,
+        "donors_per_arm": 18,
+        "nominal_cells_per_donor": 280,
+        "draws": 199,
+        "seed": 42,
+        "python_seconds": {
+          "median": 6.894793125,
+          "mean": 6.941370233399999,
+          "min": 6.869736417,
+          "max": 7.143197584,
+          "stddev": 0.10157424328434932
+        },
+        "rust_seconds": {
+          "median": 6.105350542,
+          "mean": 6.1301537666,
+          "min": 6.07956775,
+          "max": 6.255237958,
+          "stddev": 0.06390647785068619
+        },
+        "speedup": 1.1293033999553763,
+        "wall_time_reduction_percent": 11.449837126186434
+      }
+    }
+  }
+}

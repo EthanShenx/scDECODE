@@ -8,8 +8,9 @@ species.
 }
 \details{
 The horizontal and vertical axes show changes in the first and second species.
-The diagonal marks equal responses. Opposite signs place a point in the upper-
-left or lower-right quadrant. Highlighting includes saved selections and
+The diagonal marks equal responses. Labels in the quadrants identify the
+direction of change in each species, and the figure gives the cell type and
+subtype for the displayed responses. Highlighting includes saved selections and
 coordinates with the largest absolute differences between species.
 }
 \keyword{hplot}

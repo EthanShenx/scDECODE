@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -14,6 +13,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import false_discovery_control, t
 
+from ._runtime import find_rscript, rscript_command
 from .estimate import adjusted_design
 
 
@@ -216,16 +216,16 @@ def _run_native(
     *,
     seed: int,
     permutations: int,
-    rscript: str | Path,
+    rscript: str | Path | None,
     library: str | Path | None,
     adapter_script: str | Path | None,
     timeout: float,
 ) -> NativeBenchmark:
     if not np.isfinite(timeout) or timeout <= 0 or permutations < 1 or not isinstance(permutations, (int, np.integer)):
         raise ValueError("Native benchmarks require a positive timeout and permutation count.")
-    executable = shutil.which(rscript)
+    executable = find_rscript(rscript)
     if executable is None:
-        return NativeBenchmark(method, "not_run", ref, f"Rscript is unavailable at {rscript}.")
+        return NativeBenchmark(method, "not_run", ref, f"Rscript is unavailable at {rscript_command(rscript)}.")
     script = Path(adapter_script) if adapter_script is not None else Path(__file__).resolve().parent / "native" / f"{method.lower()}.R"
     if not script.is_file():
         return NativeBenchmark(method, "not_run", ref, f"Native adapter script unavailable at {script}.")
@@ -271,7 +271,7 @@ def run_camo(
     contrast: PseudobulkContrast,
     *,
     pathways: Mapping[str, Sequence[str]] | None = None,
-    rscript: str | Path = "/usr/local/bin/Rscript",
+    rscript: str | Path | None = None,
     library: str | Path | None = None,
     adapter_script: str | Path | None = None,
     seed: int = 42,
@@ -308,7 +308,7 @@ def run_singist(
     disease_key: str = "condition",
     unit_key: str = "donor_id",
     pathways: Mapping[str, Sequence[str]] | None = None,
-    rscript: str | Path = "/usr/local/bin/Rscript",
+    rscript: str | Path | None = None,
     library: str | Path | None = None,
     adapter_script: str | Path | None = None,
     seed: int = 42,

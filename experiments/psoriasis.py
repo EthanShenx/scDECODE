@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+import logging
 
 from anndata import AnnData
 import numpy as np
@@ -9,12 +10,14 @@ import pandas as pd
 
 from scdecode.cli import file_digest, fit_record, write_json
 from scdecode.estimate import bootstrap, fit
-from scdecode.panels import direct_attribution, panel_stability, solve_panel
-from scdecode.pipeline import run_anndata
+from scdecode.panels import direct_attribution
+from scdecode.pipeline import run_moment_anndata
 from scdecode.states import StateAssignment, state_occupancy
 
 
 STUDIES = {"human": "GSE162183", "mouse": "GSE165021"}
+COMPARISON = "scSAID psoriasis"
+LOGGER = logging.getLogger(__name__)
 NORMALIZERS = (
     "ACTB", "EEF1A1", "PGK1", "PPIA", "RPL11", "RPL13A", "RPL32", "RPL37A",
     "RPLP0", "RPS18", "RPS27A", "RPS6", "UBC", "YWHAZ",
@@ -80,28 +83,15 @@ def prepare(archive, species, genes, selected):
     return AnnData(matrix, obs=obs, var=pd.DataFrame(index=genes))
 
 
-def coverage_record(solution, genes):
-    info = {
-        "status": solution.status,
-        "genes": None if solution.genes is None else [genes[g] for g in solution.genes],
-        "relative_gap": solution.relative_gap,
-    }
-    if solution.coverage:
-        info.update(
-            molecular_fraction=solution.coverage.overall.molecular_fraction,
-            whole_fraction=solution.coverage.overall.full_fraction,
-            gene_attributable_ceiling=solution.coverage.overall.direct_ceiling,
-        )
-    return info
-
-
 def main():
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=Path("data/psoriasis_subset.npz"))
     parser.add_argument("--orthologs", type=Path, default=Path("experiments/ensembl113_psoriasis.tsv"))
     parser.add_argument("--output", type=Path, default=Path("results/psoriasis/atlas_feasibility.json"))
     parser.add_argument("--plot-data", type=Path, help="save versioned scientific plotting coordinates from this run")
     args = parser.parse_args()
+    LOGGER.info("Loading the audited scSAID psoriasis count subset")
     registry = pd.read_csv(args.orthologs, sep="\t")
     with np.load(args.input, allow_pickle=False) as archive:
         selected = archive["human_present"] & archive["mouse_present"]
@@ -115,7 +105,8 @@ def main():
         datasets = [prepare(archive, species, genes, selected) for species in STUDIES]
     # Count features in both arrays have already been ordered by exact Ensembl IDs.
     symbol_registry = pd.DataFrame({"ortholog_id": genes, "human": genes, "mouse": genes})
-    analysis = run_anndata(
+    LOGGER.info("Fitting fixed cell subtypes using %d molecular orthologs", len(molecular))
+    analysis = run_moment_anndata(
         *datasets, symbol_registry, molecular_genes=molecular,
         normalization_genes=normalized, anchor_genes=anchors,
         modules=tuple(module for module in modules if module), state_levels=LEVELS,
@@ -124,20 +115,9 @@ def main():
     estimate = analysis.fit
     uncertainty = bootstrap(analysis.summaries, estimate, iterations=199, min_donors=2)
     record = fit_record(estimate, uncertainty)
-    panels = {weight: coverage_record(solve_panel(result, {"overall": .8}, time_limit=10), estimate.schema.genes)
-              for weight, result in estimate.reference_results.items()}
+    LOGGER.info("Inference status: %s. Evaluating gene attribution and metric sensitivities", uncertainty.status)
     attribution = direct_attribution(estimate.primary)
     rank = sorted(attribution.gene_energy, key=attribution.gene_energy.get, reverse=True)
-    per_source = {}
-    gene_sources = {}
-    for label in estimate.primary.source_vectors:
-        solution = solve_panel(estimate.primary, {label: .8}, time_limit=10)
-        per_source[label] = {"status": solution.status, "relative_gap": solution.relative_gap,
-                             "genes": None if solution.genes is None else [molecular[i] for i in solution.genes]}
-        if solution.coverage is not None:
-            per_source[label]["molecular_fraction"] = solution.coverage.targets[label].molecular_fraction
-        for gene in per_source[label]["genes"] or ():
-            gene_sources.setdefault(gene, []).append(label)
     records = pd.concat(analysis.cell_obs)
     status = np.array(["unresolved" if "__unresolved" in label else "fixed" for label in records.state])
     assignment = StateAssignment(records.state.to_numpy(), status,
@@ -161,9 +141,9 @@ def main():
         sensitivity[name] = {
             "energy": variant.primary.energy,
             "source_energy": variant.primary.signed_contributions,
-            "panel": coverage_record(solve_panel(variant.primary, {"overall": .8}, time_limit=10), estimate.schema.genes),
         }
     record.update({
+        "comparison": COMPARISON,
         "status": "descriptive_feasibility",
         "study": STUDIES,
         "biological_units": {"human": "3 distinct donors per arm", "mouse": "2 disjoint pools per arm"},
@@ -171,7 +151,7 @@ def main():
         "limitations": [
             "Pooling size differs by mouse arm. The pool is the observable independent unit.",
             "Cross-species tissue preparation, mouse pooling and marker detection can affect estimates.",
-            "The restricted gene universe and fixed coarse states were prespecified. State discovery and reporter panel prediction were not validated on these data.",
+            "The analysis uses a prespecified gene universe and fixed coarse subtypes.",
             "Both arms lack adequate independent support for confirmatory inference and external replication.",
         ],
         "counts": {"input_sha256": file_digest(args.input), "ortholog_sha256": file_digest(args.orthologs),
@@ -182,26 +162,30 @@ def main():
         "direct_attribution": [{"gene": estimate.schema.genes[i], "energy": attribution.gene_energy[i],
                                 "source_energy": {label: value.get(i, 0.0) for label, value in attribution.gene_source_energy.items()}}
                                for i in rank],
-        "direct_panels": panels,
-        "source_panels": per_source,
-        "shared_panel_genes": {gene: sources for gene, sources in gene_sources.items() if len(sources) > 1},
-        "source_specific_panel_genes": {gene: sources[0] for gene, sources in gene_sources.items() if len(sources) == 1},
-        "reference_panel_stability": panel_stability(estimate.reference_results.values(), {"overall": .8}, time_limit=10),
         "metric_sensitivity": sensitivity,
     })
     write_json(args.output, record)
+    LOGGER.info("Wrote %s", args.output)
     if args.plot_data:
         from scdecode.cli import json_compatible
         from scdecode.viz import write_plot_bundle
-        from scdecode.viz_data import adapt_saved_result, embedding_table, fitted_plot_tables, panel_curve_table
+        from scdecode.viz_data import adapt_saved_result, embedding_table, fitted_plot_tables, schema_label_orders
 
-        name = "Psoriasis atlas feasibility"
+        name = COMPARISON
         saved = json_compatible(record)
-        selected = (panels.get(.5) or {}).get("genes") or ()
         baseline = adapt_saved_result(saved, args.output)
-        tables = fitted_plot_tables(estimate, analysis.summaries, saved, name, panels=selected)
+        tables = fitted_plot_tables(estimate, analysis.summaries, saved, name)
         for key, value in baseline["tables"].items():
             tables.setdefault(key, value)
+        observed = records.groupby(["species", "cell_type", "state"], observed=True).size()
+        tables["matching"] = [
+            {"comparison": name, "cell_type": kind, "state_a": state, "state_b": state,
+             "species_a": "human", "species_b": "mouse", "weight": 1.0,
+             "status": "prespecified label", "weight_scale": "one unit per shared observed label"}
+            for kind, levels in LEVELS.items()
+            for state in levels
+            if all(observed.get((species, kind, state), 0) for species in STUDIES)
+        ]
 
         anchor_coordinates = []
         for dataset, obs in zip(datasets, analysis.cell_obs):
@@ -213,14 +197,14 @@ def main():
             transformed = np.log1p(1000 * counts[:, dataset.var_names.isin(anchors)] / depth[:, None])
             anchor_coordinates.append(transformed)
         tables["embedding"] = embedding_table(records, np.concatenate(anchor_coordinates), name)
-        tables["panel_coverage"] = panel_curve_table(estimate.primary, name)
         metadata = baseline["metadata"]
-        metadata["label_orders"].update(species=list(STUDIES), cell_type=list(estimate.schema.types))
+        metadata["label_orders"].update(schema_label_orders(STUDIES, estimate.schema))
         metadata["comparisons"][name]["embedding"] = (
             "One donor-balanced PCA fitted to control reserved markers for descriptive display."
         )
-        metadata["comparisons"][name]["source"] = str(args.output)
+        metadata["comparisons"][name]["source"] = args.output.name
         write_plot_bundle(args.plot_data, tables, metadata=metadata)
+        LOGGER.info("Wrote %s", args.plot_data)
 
 
 if __name__ == "__main__":

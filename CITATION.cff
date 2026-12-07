@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use scDECODE, please cite the software version used in your analysis."
+title: "scDECODE"
+abstract: "Donor-level decomposition of cross-species transcriptional disease responses."
+type: software
+authors:
+  - name: "scDECODE contributors"
+version: 0.3.0
+license: MIT
+repository-code: "https://github.com/EthanShenx/scDECODE"
+keywords:
+  - single-cell RNA sequencing
+  - disease models
+  - orthology
+  - donor-level inference
+  - Shapley decomposition

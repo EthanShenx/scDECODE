@@ -1,10 +1,21 @@
 SC_NEUTRAL <- "#B8BEC4"
 SC_INK <- "#222B31"
 SC_SOURCE_LABELS <- c(
-  composition = "Cell-type composition", state = "State occupancy", mean = "Mean expression",
-  variability = "Marginal variability", dependence = "Within-state dependence"
+  composition = "Cell type composition", state = "Subtype occupancy", mean = "Mean expression",
+  variability = "Marginal variability", dependence = "Within-subtype dependence"
 )
 SC_SOURCES <- names(SC_SOURCE_LABELS)
+
+sc_subtype_table <- function(data) {
+  if ("subtype" %in% names(data)) {
+    if ("state" %in% names(data) &&
+        !identical(as.character(data$state), as.character(data$subtype))) {
+      stop("Conflicting subtype and state labels in the plotting table.", call. = FALSE)
+    }
+    data$state <- data$subtype
+  }
+  data
+}
 
 sc_source_label <- function(values, labels = SC_SOURCE_LABELS) {
   values <- as.character(values)
@@ -97,15 +108,27 @@ sc_sequential <- function(opts = list()) sc_brewer_colors(sc_palette_names(opts)
 sc_palette <- function(values, key, opts = list()) {
   values <- unique(as.character(values))
   values <- values[!is.na(values) & nzchar(values)]
-  neutral <- grepl("unresolved|missing|unsupported|unmatched • none|unavailable|^unknown$|^unassigned$",
+  neutral <- grepl("unresolved|missing|unsupported|unmatched[[:space:]]*[,·•][[:space:]]*none|unavailable|^unknown$|^unassigned$",
                    values, ignore.case = TRUE)
+  if (key %in% c("cell_type", "state", "subtype")) neutral <- neutral | tolower(values) %in% c("overall", "all")
   chromatic <- values[!neutral]
   n <- length(chromatic)
   mapped <- stats::setNames(rep(SC_NEUTRAL, length(values)), values)
   if (!n) return(mapped)
   name <- sc_palette_names(opts)$categorical_palette
   info <- RColorBrewer::brewer.pal.info[name, ]
-  if (n > info$maxcolors) {
+  if (n > info$maxcolors && key %in% c("cell_type", "state", "subtype") && info$category == "qual") {
+    colors <- sc_brewer_colors(name)
+    base <- grDevices::col2rgb(colors)
+    banks <- (n - 1L) %/% ncol(base)
+    span <- 2L * ((banks + 1L) %/% 2L)
+    for (bank in seq_len(banks)) {
+      step <- (bank + 1L) %/% 2L
+      target <- if (bank %% 2L) 0L else 255L
+      shaded <- ((span - step) * base + step * target) %/% span
+      colors <- c(colors, grDevices::rgb(shaded[1, ], shaded[2, ], shaded[3, ], maxColorValue = 255))
+    }
+  } else if (n > info$maxcolors) {
     colors <- grDevices::colorRampPalette(sc_brewer_colors(name))(n)
   } else {
     colors <- RColorBrewer::brewer.pal(max(3L, n), name)
@@ -114,11 +137,19 @@ sc_palette <- function(values, key, opts = list()) {
       colors <- if (n == 1L) tail(colors, 1) else if (info$category == "div") colors[c(1, 3)] else colors[2:3]
     }
   }
+  if (key %in% c("state", "subtype")) {
+    rgb <- (3L * grDevices::col2rgb(colors) + 255L) %/% 4L
+    colors <- grDevices::rgb(rgb[1, ], rgb[2, ], rgb[3, ], maxColorValue = 255)
+  }
   mapped[chromatic] <- colors[seq_len(n)]
   mapped
 }
 
 sc_palette_meta <- function(meta, levels, opts = list()) {
+  if (!is.null(levels$subtype)) {
+    levels$state <- unique(c(unlist(levels$state), unlist(levels$subtype)))
+    levels$subtype <- NULL
+  }
   meta$palette_names <- sc_palette_names(opts)
   meta$palettes <- lapply(names(levels), function(key) {
     values <- sc_clean_text(unlist(levels[[key]], use.names = FALSE))
@@ -131,11 +162,13 @@ sc_palette_meta <- function(meta, levels, opts = list()) {
 }
 
 sc_colors <- function(meta, key, values, opts = meta$palette_names) {
+  if (identical(key, "subtype")) key <- "state"
   values <- unique(as.character(values))
   values <- values[!is.na(values) & nzchar(values)]
   registered <- unlist(meta$palettes[[key]], use.names = TRUE)
   known <- names(registered)
   if (!length(known)) known <- sc_clean_text(unlist(meta$label_orders[[key]], use.names = FALSE))
+  if (!length(known) && key == "state") known <- sc_clean_text(unlist(meta$label_orders$subtype, use.names = FALSE))
   if (key == "source") known <- unique(c(SC_SOURCES, known))
   current <- sc_palette_names(opts)
   colors <- sc_palette(union(known, values), key, current)[values]

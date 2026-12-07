@@ -1,16 +1,30 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "scdecode"
-version = "0.2.1"
+dynamic = ["version"]
 description = "Donor-level decomposition of cross-species transcriptional disease responses"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES*"]
+authors = [{name = "scDECODE contributors"}]
+keywords = ["single-cell", "cross-species", "transcriptomics", "discordance", "pseudobulk"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 dependencies = [
     "numpy>=1.26",
-    # Plotnine 0.14 imports matplotlib.text._get_textbox.
+    # Plotnine 0.14 still imports matplotlib.text._get_textbox.
     "matplotlib>=3.8,<3.11",
     "plotnine>=0.14.1,<0.15",
     "scipy>=1.12",
@@ -18,16 +32,33 @@ dependencies = [
     "anndata>=0.10",
     "h5py>=3.9",
     "scikit-learn>=1.3",
+    "threadpoolctl>=3.2",
 ]
 
 [project.optional-dependencies]
 research = ["pytest>=8", "scanpy>=1.10"]
+tutorial = ["ipykernel>=6.29", "jupyterlab>=4.2", "nbconvert>=7.16"]
+
+[project.urls]
+Repository = "https://github.com/EthanShenx/scDECODE"
+Documentation = "https://github.com/EthanShenx/scDECODE/tree/main/docs"
+Issues = "https://github.com/EthanShenx/scDECODE/issues"
 
 [project.scripts]
 scdecode = "scdecode.cli:main"
 
+[dependency-groups]
+dev = ["build>=1.2", "pytest>=8", "setuptools>=77", "twine>=6"]
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "scdecode.__version__"}
+
 [tool.setuptools.packages.find]
 include = ["scdecode*"]
+namespaces = false
 
 [tool.setuptools.package-data]
 scdecode = [

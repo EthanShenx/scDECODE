@@ -7,7 +7,7 @@ Compare independently observed reporter coordinates with their predictions.
 }
 \details{
 Both axes use the frozen scDECODE metric. The diagonal indicates perfect
-agreement. Each connecting segment joins predictions from the selected panel
+agreement. Each connecting segment joins predictions from the supplied gene set
 and the design-only baseline for the same observation. Error reduction is
 measured against that baseline.
 }

@@ -13,7 +13,9 @@ from matplotlib.transforms import ScaledTranslation
 from mizani.breaks import breaks_extended
 from mizani.labels import label_percent
 
-from .cells import display_label
+from .cells import cell_scope, hierarchy_display
+from .hierarchy import add_hierarchy_keys
+from .population import sc_plot_population_decomposition
 from .theme import NEUTRAL, SOURCES, brewer_gradient, labels, source_label, source_tick_label, theme_scdecode
 
 
@@ -84,7 +86,7 @@ class _LabelColumn(Artist):
     def draw(self, renderer):
         ax = self.axes
         width = .38 * ax.bbox.width
-        bottom, top = .10 * ax.bbox.height, .90 * ax.bbox.height
+        bottom, top = .17 * ax.bbox.height, .83 * ax.bbox.height
         selected = []
         available = top - bottom
         for note, leader, label, point in self.notes:
@@ -153,13 +155,14 @@ def sc_plot_disease_response_concordance(tables, meta, opts):
     if d.empty:
         raise ValueError("No paired response coordinates are available in this selection.")
     d["component"] = d.component.fillna("").replace("", "Response").map(source_label)
+    d["cell_scope"] = cell_scope(d)
     d["species_pair"] = d.species_a + " × " + d.species_b
     d["point_label"] = _context(d, ["gene", "gene_b"], "")
     empty = d.point_label == ""
     d.loc[empty, "point_label"] = _context(d[empty], ["cell_type", "state"], "Coordinate")
     d["marked"] = d.highlight.astype(str).str.lower().isin(("true", "t", "1", "1.0"))
     d["distance"] = abs(d.response_a - d.response_b)
-    fields = ["comparison", "species_pair", "cell_type", "state", "component"]
+    fields = ["comparison", "species_pair", "cell_scope", "component"]
     ranked = d.sort_values(["marked", "distance", "point_label"], ascending=[False, False, True], kind="stable")
     ranked = ranked.assign(context=_context(ranked, fields, "Response")).drop_duplicates(["context", "point_label"])
     selected = ranked[ranked.marked | (ranked.distance > 0)].groupby("context", sort=False).head(opts.get("top_genes", 8))
@@ -171,10 +174,18 @@ def sc_plot_disease_response_concordance(tables, meta, opts):
     meta.used["highlight"] = dict(colors)
     limit = 1.12 * _symmetric(d[["response_a", "response_b"]].to_numpy().ravel())
     xlimit = 1.35 * limit
+    ylimit = 1.22 * limit
     notes = d.loc[selected.index].copy()
-    quadrants = pd.DataFrame({"x": np.array([-1, 1, -1, 1]) * xlimit * .96,
-                              "y": np.array([1, 1, -1, -1]) * limit * .94,
-                              "align": ["left", "right"] * 2, "text": ["− / +", "+ / +", "− / −", "+ / −"]})
+    corners = pd.DataFrame({"x": np.array([-1, 1, -1, 1]) * xlimit * .96,
+                            "y": np.array([1, 1, -1, -1]) * ylimit * .93,
+                            "align": ["left", "right"] * 2, "quadrant": [0, 1, 2, 3]})
+    quadrants = d[["species_pair", "species_a", "species_b"]].drop_duplicates().merge(corners, how="cross")
+    quadrants["text"] = [(
+        f"{a} down, {b} up", "Both up", "Both down", f"{a} up, {b} down"
+    )[q] for a, b, q in zip(quadrants.species_a, quadrants.species_b, quadrants.quadrant)]
+    long = quadrants.text.str.len() > 22
+    quadrants.loc[long, "text"] = quadrants.loc[long, "text"].str.replace(", ", ",\n", regex=False)
+    quadrants.loc[long, "y"] *= .94
     p = (pn.ggplot(d, pn.aes("response_a", "response_b"))
          + pn.geom_hline(yintercept=0, color=NEUTRAL, size=.38)
          + pn.geom_vline(xintercept=0, color=NEUTRAL, size=.38)
@@ -183,17 +194,18 @@ def sc_plot_disease_response_concordance(tables, meta, opts):
          + pn.geom_text(pn.aes("x", "y", label="text", ha="align"), quadrants, inherit_aes=False,
                         size=opts["base_size"], show_legend=False)
          + _ResponseCallouts(pn.aes(label="point_label", group=1), notes, size=opts["base_size"], show_legend=False)
-         + pn.scale_color_manual(colors, name="")
-         + pn.scale_shape_manual(dict(zip(group_names, ["o", "^"])), name="")
-         + pn.coord_fixed(xlim=(-xlimit, xlimit), ylim=(-limit, limit))
-         + theme_scdecode(opts) + pn.theme(legend_position="bottom", legend_title=pn.element_blank()))
+         + pn.scale_color_manual(colors, guide=pn.guide_legend(title="", order=1))
+         + pn.scale_shape_manual(dict(zip(group_names, ["o", "^"])), guide=pn.guide_legend(title="", order=1))
+         + pn.coord_fixed(xlim=(-xlimit, xlimit), ylim=(-ylimit, ylimit))
+         + theme_scdecode(opts) + pn.theme(legend_position="bottom", legend_box_spacing=.01))
     p = _facets(p, d, fields + ["scale"])
     same = d.species_pair.nunique() == 1
     units = d.loc[d.scale.notna() & d.scale.ne(""), "scale"].unique()
     x = d.species_a.iloc[0] if same else "First species"
     y = d.species_b.iloc[0] if same else "Second species"
     p += pn.labs(x=f"{x} disease − control", y=f"{y} disease − control" + (f"\n{units[0]}" if len(units) == 1 else ""))
-    return labels(p, opts, "Disease response concordance")
+    p = add_hierarchy_keys(p, d, meta, opts) + pn.theme(legend_box="vertical")
+    return labels(p, opts, "Disease response concordance", d.cell_scope.iloc[0] if d.cell_scope.nunique() == 1 else None)
 
 
 class _CalibrationJitter(pn.position_jitter):
@@ -244,11 +256,12 @@ def sc_plot_baseline_calibration(tables, meta, opts):
     stages = ["Control", "Disease", "Reference", "Transported"]
     d["stage"] = _factor(np.asarray(stages)[2 * (~original).to_numpy(dtype=int) + d.phase.to_numpy(dtype=int)], stages)
     units = d.loc[d.scale.notna() & d.scale.ne(""), "scale"].unique()
-    fields = ["gene", "gene_b", "cell_type", "state"]
+    d["component"] = d.component.fillna("").map(source_label)
+    fields = ["gene", "gene_b"]
     fields += [field for field in ("comparison", "component") if d[field].nunique() > 1]
     if len(units) > 1:
         fields.append("scale")
-    d["context"] = _context(d, fields, "Selected profile")
+    d["context"] = _context(d, fields, "Profile") + "\n" + cell_scope(d, separator="\n")
     d["group_id"] = d.groupby(["context", "species", "panel"], observed=True).ngroup()
     is_donor = d.donor.fillna("").astype(str) != ""
     summary = d[np.isfinite(d.estimate) & ~is_donor]
@@ -256,12 +269,17 @@ def sc_plot_baseline_calibration(tables, meta, opts):
     if summary.empty:
         raise ValueError("No arm-level original or transported estimates were saved for this selection.")
     complete = summary[summary.groupby("group_id").phase.transform("nunique") == 2]
+    changes = {}
+    for (ctx, species), pair in complete[complete.panel == "Original"].groupby(["context", "species"]):
+        values = pair.drop_duplicates(["phase", "estimate"]).set_index("phase").estimate
+        if len(values) == 2:
+            changes.setdefault(ctx, []).append(f"{species} {_signed_value(values.loc[1] - values.loc[0])}")
+    strip_labels = {ctx: ctx + "\n" + "  |  ".join(effects) for ctx, effects in changes.items()}
     intervals = summary[np.isfinite(summary.lower) & np.isfinite(summary.upper) & (summary.lower <= summary.upper)]
     colors = meta.colors("species", d.species.unique())
     symbols = ["o", "^", "s", "D", "+", "x"]
     markers = {name: symbols[i % len(symbols)] for i, name in enumerate(colors)}
     n_contexts = max(1, d.context.nunique())
-    rows = "context" if n_contexts > 1 else None
     # Each context has its own y scale. Budget the ticks per row, leaving
     # room above and below adjoining panels for the extreme tick labels.
     row_points = max(0, opts["height"] * 72 - 6 * opts["base_size"]) / n_contexts
@@ -272,16 +290,18 @@ def sc_plot_baseline_calibration(tables, meta, opts):
          + pn.geom_line(pn.aes(linetype="species"), complete, size=.77)
          + pn.geom_errorbar(pn.aes(ymin="lower", ymax="upper"), intervals, width=.07, size=.53)
          + pn.geom_point(pn.aes(shape="species"), size=2.65)
-         + pn.scale_color_manual(colors, name="") + pn.scale_shape_manual(markers, name="")
-         + pn.scale_linetype_discrete(name="") + pn.scale_x_discrete(expand=(0, .22))
+         + pn.scale_color_manual(colors, name="Species") + pn.scale_shape_manual(markers, name="Species")
+         + pn.scale_linetype_discrete(name="Species") + pn.scale_x_discrete(expand=(0, .22))
          + pn.scale_y_continuous(breaks=breaks_extended(n=nticks))
-         + _CalibrationGrid(rows=rows, cols="panel", scales="free", drop=False,
-                            labeller=pn.labeller(context=lambda s: textwrap.fill(s, width=19, break_long_words=False)))
+         + _CalibrationGrid(rows="context", cols="panel", scales="free", drop=False,
+                            labeller=pn.labeller(context=lambda s: "\n".join(
+                                textwrap.fill(line, width=32, break_long_words=False)
+                                for line in strip_labels.get(s, s).splitlines())))
          + pn.labs(x="", y=units[0] if len(units) == 1 else "Profile estimate")
          + theme_scdecode(opts) + pn.theme(strip_text_y=pn.element_text(rotation=0, ha="left"),
-                                           panel_spacing_x=.035, panel_spacing_y=opts["base_size"] / (72 * opts["width"]),
-                                           legend_title=pn.element_blank()))
-    return labels(p, opts, "Baseline calibration")
+                                           panel_spacing_x=.035, panel_spacing_y=opts["base_size"] / (72 * opts["width"])))
+    p = add_hierarchy_keys(p, summary, meta, opts) + pn.theme(legend_box="vertical")
+    return labels(p, opts, "Baseline calibration", "Signed changes show disease − control on the original scale." if changes else None)
 
 
 class _OffsetText(pn.geom_text):
@@ -313,7 +333,8 @@ def _signed_value(x):
 def sc_plot_source_waterfall(tables, meta, opts):
     d = _table(tables, "sources", dict(status="", cell_type="", state=""))
     _mask_unsupported(d)
-    d["panel"] = _context(d, ["comparison", "cell_type", "state"], "Overall")
+    d["cell_scope"] = cell_scope(d)
+    d["panel"] = _context(d, ["comparison", "cell_scope"], "Overall")
     src = _source_levels(d.source)
     steps = list(map(source_label, src)) + ["Total", "Shown subtotal"]
     panels = []
@@ -356,9 +377,11 @@ def sc_plot_source_waterfall(tables, meta, opts):
          + _OffsetText(pn.aes("position", "end", label="text", font_offset="offset"), size=opts["base_size"])
          + pn.scale_fill_manual(colors, guide=None)
          + pn.scale_x_continuous(breaks=ticks, labels=[source_tick_label(steps[i-1]) for i in ticks])
-         + pn.scale_y_continuous(expand=(.17, 0, .23, 0)) + pn.labs(x="", y="Contribution to squared discordance")
+         + pn.scale_y_continuous(expand=(.17, 0, .23, 0)) + pn.labs(x="", y="Contribution to\nsquared discordance")
          + theme_scdecode(opts) + pn.theme(axis_text_x=pn.element_text(rotation=90, ha="right", va="center", rotation_mode="anchor")))
-    return labels(_facets(p, d, ["panel"], ncol=1), opts, "Source contributions")
+    p = add_hierarchy_keys(_facets(p, d, ["panel"], ncol=1), d, meta, opts)
+    return labels(p, opts, "Source contributions",
+                  d.cell_scope.iloc[0] if d.panel.nunique() == 1 else None)
 
 
 def _tile_labels(p, data, scale, opts):
@@ -375,25 +398,36 @@ def _tile_labels(p, data, scale, opts):
 def sc_plot_cell_type_source_heatmap(tables, meta, opts):
     d = _table(tables, "contextual_sources", dict(state="overall", status=""))
     _mask_unsupported(d)
-    d["context"] = _context(d, ["cell_type", "state"], "Overall")
+    d["context"] = hierarchy_display(d.cell_type)
+    resolved_state = ~d.state.fillna("").isin(["", "overall", "all"])
+    if resolved_state.any():
+        subtype = d[resolved_state].groupby("cell_type", dropna=False).state.transform(hierarchy_display)
+        d.loc[resolved_state, "context"] += " / " + subtype
     d["context"] = _factor(d.context, list(reversed(d.context.unique())))
-    d["state_level"] = np.where(d.state.fillna("").isin(["", "overall", "all"]), "Cell type", "Cell state")
+    d["context_level"] = np.where(resolved_state, "Subtype", "Cell type")
     src = _source_levels(d.source)
     d["source"] = _factor(d.source, src)
-    ticks = [source_tick_label(s) for s in src]
+    ticks = [textwrap.fill(source_label(s), width=14, break_long_words=False, break_on_hyphens=False) for s in src]
     limit = _symmetric(d.estimate)
     d["text"] = [f"{v:.2f}" if np.isfinite(v) else "×" for v in d.estimate]
     d["text"] = d.text.replace("-0.00", "0.00")
     scale = brewer_gradient(meta.diverging, limits=(-limit, limit), na_value=NEUTRAL,
                                     labels=lambda vals: [f"{v:.2f}" for v in vals],
                                     name="Signed contribution")
-    p = (pn.ggplot(d, pn.aes("source", "context")) + pn.scale_x_discrete(breaks=src, labels=ticks)
-         + pn.scale_y_discrete(labels=lambda vals: [display_label(v) for v in vals])
-         + pn.geom_tile(pn.aes(fill="estimate"), color="white", size=.42) + scale + pn.labs(x="", y="")
+    key_column = "_cell_context_key"
+    d["key_column"] = key_column
+    p = (pn.ggplot(d, pn.aes("source", "context"))
+         + pn.scale_x_discrete(limits=[key_column, *src], labels=["Cell\ncontext", *ticks])
+         + pn.geom_tile(pn.aes(fill="estimate"), color="white", size=.42) + scale
+         + pn.labs(x="", y="Cell type / Subtype" if resolved_state.any() else "Cell type")
          + theme_scdecode(opts))
     if len(d) / max(1, d.comparison.nunique()) <= 120:
         p = _tile_labels(p, d, scale, opts)
-    return labels(_facets(p, d, ["state_level", "comparison"], scales="free_y"), opts, "Discordance sources by cellular context")
+    p = _facets(p, d, ["context_level", "comparison"], scales="free_y")
+    if len(src) > 2:
+        p += pn.theme(axis_text_x=pn.element_text(rotation=35, ha="right", va="top", rotation_mode="anchor"))
+    p = add_hierarchy_keys(p, d, meta, opts, y="context", x="key_column")
+    return labels(p, opts, "Discordance sources by cellular context")
 
 
 def _interactions(tables, statistic, pairwise):
@@ -484,7 +518,8 @@ def sc_plot_source_forest(tables, meta, opts):
     interval = available & np.isfinite(d.lower) & np.isfinite(d.upper) & (d.lower <= d.upper)
     support = ["Interval reported", "Point estimate only", "Unavailable"]
     d["support"] = _factor(np.select([~available, interval], [support[2], support[0]], default=support[1]), support)
-    d["context"] = _context(d, ["comparison", "cell_type", "state"], "Overall")
+    d["cell_scope"] = cell_scope(d)
+    d["context"] = _context(d, ["comparison", "cell_scope"], "Overall")
     levels = _source_levels(d.source)[::-1]
     d["source_label"] = _factor(d.source, levels, list(map(source_label, levels)))
     bounds = np.r_[0, d[available].estimate, d[interval].lower, d[interval].upper]
@@ -500,9 +535,9 @@ def sc_plot_source_forest(tables, meta, opts):
          + pn.scale_fill_identity(guide=None)
          + pn.scale_color_manual(colors, guide=None)
          + pn.scale_shape_manual(dict(zip(support, ["o", "o", "x"])), name="", limits=observed)
-         + pn.guides(shape=pn.guide_legend(override_aes={"fill": ["black" if s == support[0] else "none" for s in observed]}))
+         + pn.guides(shape=pn.guide_legend(title="", override_aes={"fill": ["black" if s == support[0] else "none" for s in observed]}))
          + pn.labs(x="Signed share of squared discordance" if shares else "Signed contribution to squared discordance", y="")
-         + theme_scdecode(opts) + pn.theme(legend_title=pn.element_blank()))
+         + theme_scdecode(opts))
     # Express small/large estimates in a common unit printed once, rather
     # than repeating the same exponent at every tick in a narrow panel.
     maximum = max(abs(bounds))
@@ -514,4 +549,6 @@ def sc_plot_source_forest(tables, meta, opts):
         p += pn.labs(x=f"Signed contribution (×10{power})")
     tick_labels = label_percent() if shares else lambda values: [f"{v / multiplier:.4g}" for v in values]
     p += pn.scale_x_continuous(breaks=breaks_extended(n=4), labels=tick_labels)
-    return labels(_facets(p, d, ["context"]), opts, "Source contribution forest")
+    p = add_hierarchy_keys(_facets(p, d, ["context"]), d, meta, opts)
+    return labels(p, opts, "Source contribution forest",
+                  d.cell_scope.iloc[0] if d.context.nunique() == 1 else None)

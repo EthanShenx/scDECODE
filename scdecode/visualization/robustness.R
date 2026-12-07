@@ -14,15 +14,15 @@ sc_plot_observed_reconstructed <- function(tables, meta, opts) {
   }
   data$source <- sc_panel_source(data$source)
   panel_labels <- c(faithful = "Attribution only", reconstruction = "Reconstruction only",
-                    joint = "Joint candidate")
+                    joint = "Joint candidate", "selected panel" = "Gene panel")
   code <- unname(panel_labels[tolower(data$panel)])
   data$panel <- ifelse(is.na(code), as.character(data$panel), code)
   data$improvement <- sc_panel_optional(data, "improvement", NA_real_)
   curves <- rbind(
-    transform(data, series = "Selected panel", predicted = reconstructed),
+    transform(data, series = "Gene-panel prediction", predicted = reconstructed),
     transform(data[is.finite(data$baseline), , drop = FALSE], series = "Design baseline", predicted = baseline)
   )
-  curves$series <- factor(curves$series, levels = c("Selected panel", "Design baseline"))
+  curves$series <- factor(curves$series, levels = c("Gene-panel prediction", "Design baseline"))
   guides <- unique(data[is.finite(data$improvement), c("comparison", "panel", "source", "improvement"), drop = FALSE])
   if (nrow(guides)) {
     groups <- interaction(guides$comparison, guides$panel, guides$source, drop = TRUE)
@@ -44,7 +44,7 @@ sc_plot_observed_reconstructed <- function(tables, meta, opts) {
     geom_text(data = guides, aes(x = -Inf, y = Inf, label = label), inherit.aes = FALSE,
               hjust = -.04, vjust = 1.15, colour = "black", size = sc_text_size(opts)) +
     scale_color_manual(values = sc_colors(meta, "reporter_series", levels(curves$series), opts), name = NULL) +
-    scale_shape_manual(values = c("Selected panel" = 16, "Design baseline" = 1), name = NULL) +
+    scale_shape_manual(values = c("Gene-panel prediction" = 16, "Design baseline" = 1), name = NULL) +
     scale_x_continuous(n.breaks = 4) +
     scale_y_continuous(n.breaks = 4) +
     coord_equal(xlim = limits, ylim = limits, expand = FALSE) +

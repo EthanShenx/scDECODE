@@ -1,4 +1,5 @@
 {
+  "method": "moment",
   "comparison": "Synthetic disease response",
   "species": [
     "Species A",

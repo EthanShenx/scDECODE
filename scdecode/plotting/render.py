@@ -21,17 +21,22 @@ _MODULES = {"overall": "overall", "decomposition": "overall", "landscape": "cell
             "attribution": "genes", "panels": "reporters", "robustness": "reporters"}
 _SECTIONS = {"overall": "Disease response", "decomposition": "Source decomposition",
              "landscape": "Cellular landscape", "attribution": "Gene attribution",
-             "panels": "Minimal gene panels", "robustness": "Statistical robustness"}
+             "panels": "Gene-set evaluation", "robustness": "Statistical robustness"}
 _NULLABLE_NUMBERS = {
     "estimate", "lower", "upper", "share", "value", "rank_score", "magnitude", "fraction",
     "response_a", "response_b", "order", "order_a", "order_b", "x", "y", "observed",
     "reconstructed", "baseline", "size", "coverage", "improvement", "nominal", "donors",
+    "fitted_low", "fitted_high", "share_low", "share_high", "interval_low", "interval_high",
+    "finite_sample_low", "finite_sample_high", "direct_low", "direct_high", "direct_share_low",
+    "direct_share_high", "finite_sample_share_low", "finite_sample_share_high", "confidence",
 }
 
 
 def build_plot(job, meta):
-    module = import_module("." + _MODULES[job["category"]], __package__)
-    function = getattr(module, "sc_plot_" + job["name"].replace("-", "_"))
+    renderer = job.get("renderer", job["name"])
+    module_name = "population" if renderer.startswith("population-") else _MODULES[job["category"]]
+    module = import_module("." + module_name, __package__)
+    function = getattr(module, "sc_plot_" + renderer.replace("-", "_"))
     tables = {}
     for key, rows in job["data"].items():
         frame = pd.DataFrame.from_records(rows)
@@ -78,7 +83,7 @@ def write_gallery(path, jobs, skipped, failed, metadata):
         html.append(f'<section id="{category}"><h2>{heading}</h2><div class="grid">')
         for job in subset:
             name = job["name"]
-            title = escape(name.replace("-", " ").title())
+            title = "Cell subtype embedding" if name == "cell-state-embedding" else escape(name.replace("-", " ").title())
             html.append(f'<article aria-label="{title}">')
             prefix = f"{category}/{name}"
             formats = job["outputs"]

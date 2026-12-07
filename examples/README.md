@@ -3,7 +3,7 @@
 The bundled example contains 7,168 simulated cells from 64 independent
 biological units. Each of the two simulated species has 16 control units and
 16 disease units. The count matrices have eight deliberately named synthetic
-features, four resolved states across two cell types, and small unresolved
+features, four resolved subtypes across two cell types, and small unresolved
 populations. In Species A, disease shifts captured epithelial composition
 and raises the basal epithelial expression of `response_1`. Species B has a
 weaker composition change and decreases that gene's basal expression.
@@ -13,12 +13,27 @@ weaker composition change and decreases that gene's basal expression.
 | [species-a.h5ad](demo/species-a.h5ad) | Sparse Species A counts and cell annotations |
 | [species-b.h5ad](demo/species-b.h5ad) | Sparse Species B counts and cell annotations |
 | [orthologs.tsv](demo/orthologs.tsv) | One-to-one feature map with two reference features |
-| [config.json](demo/config.json) | Analysis settings and bootstrap seed |
+| [population.json](demo/population.json) | Labelled Hellinger fit with a two-gene panel and private unassigned subtypes |
+| [config.json](demo/config.json) | Five-source moment fit and bootstrap seed |
 
-From the repository root in an environment with scDECODE installed, run
-the example with the default Python renderer.
+Run the population estimator on these files from the repository root.
 
 ```bash
+scdecode validate examples/demo/population.json
+scdecode fit examples/demo/population.json --output results/demo/population.json
+scdecode plot --results results/demo/population.json --all --format png
+```
+
+Read the fitted H² amounts, percentages and donor intervals from the printed
+table or `decomposition.rows` in the saved JSON. The table gives two abundance
+contributions, followed by mean expression, within-gene variability and shape,
+and gene–gene dependence. The `by_mapping` breakdown localizes discrepancy to
+the contributing types and states.
+
+The earlier moment-based example uses the explicit moment configuration and the default Python renderer.
+
+```bash
+scdecode validate examples/demo/config.json
 python examples/run_demo.py --output results/tutorial
 ```
 

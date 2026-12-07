@@ -2,7 +2,7 @@
 # supplied by the versioned Python plotting tables.
 
 sc_overall_data <- function(tables, name, required, optional = list()) {
-  d <- tables[[name]]
+  d <- sc_subtype_table(tables[[name]])
   if (is.null(d) || !nrow(d)) stop("No rows available in plotting table ", name, call. = FALSE)
   absent <- setdiff(required, names(d))
   if (length(absent)) stop("Missing plotting columns in ", name, ": ", paste(absent, collapse = ", "), call. = FALSE)
@@ -72,6 +72,7 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
   d <- d[is.finite(d$response_a) & is.finite(d$response_b), , drop = FALSE]
   if (!nrow(d)) stop("No paired response coordinates are available in this selection.", call. = FALSE)
   d$component <- ifelse(is.na(d$component) | d$component == "", "Response", sc_overall_source(d$component))
+  d$cell_scope <- cg_cell_scope(d)
   d$species_pair <- paste(d$species_a, "\u00d7", d$species_b)
   text_label <- sc_overall_context(d, c("gene", "gene_b"), "")
   missing <- !nzchar(text_label)
@@ -99,32 +100,64 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
   if (is.environment(meta$used_colors)) meta$used_colors$highlight <- highlight_colors
   limit <- 1.12 * sc_overall_symmetric(c(d$response_a, d$response_b))
   x_limit <- 1.35 * limit
+  y_limit <- 1.22 * limit
   # Put selected labels in two margins. Within each margin keep the points'
   # vertical order so that a crowded cluster can still be read at print size.
   labels <- d[d$label_point, , drop = FALSE]
   labels$label_x <- labels$label_y <- labels$align <- numeric(nrow(labels))
-  contexts <- sc_overall_context(labels, c("comparison", "species_pair", "cell_type", "state", "component", "scale"), "Response")
-  for (rows in split(seq_len(nrow(labels)), contexts)) {
+  scope_fields <- c("comparison", "species_pair", "cell_type", "state", "component", "scale")
+  contexts <- sc_overall_context(d, scope_fields, "Response")
+  label_contexts <- contexts[d$label_point]
+  n_contexts <- length(unique(contexts))
+  n_cols <- ceiling(sqrt(n_contexts))
+  font <- if (is.null(opts$base_size)) 11 else opts$base_size
+  width <- if (is.null(opts$width)) 5 else opts$width
+  height <- if (is.null(opts$height)) 4 else opts$height
+  height_pt <- max(24, (height * 72 - 9 * font) / ceiling(n_contexts / n_cols))
+  width_pt <- max(24, min((width * 72 - 6 * font) / n_cols, height_pt * x_limit / y_limit))
+  height_pt <- min(height_pt, width_pt * y_limit / x_limit)
+  line_height <- 2 * y_limit * 1.3 * font / height_pt
+  labels$visible <- rep(FALSE, nrow(labels))
+  for (key in unique(label_contexts)) {
+    rows <- which(label_contexts == key)
+    points <- d[contexts == key, , drop = FALSE]
     horizontal <- rows[order(labels$response_a[rows], labels$point_label[rows])]
     side <- ifelse(seq_along(horizontal) <= ceiling(length(horizontal) / 2), -1, 1)
     for (indices in split(horizontal, side)) {
-      indices <- indices[order(labels$response_b[indices], labels$point_label[indices])]
       left <- side[match(indices[1], horizontal)] == -1
-      n <- length(indices)
-      # Reserve the top and bottom corners for the quadrant signs.
-      room <- 0.82 * limit
-      gap <- min(2 * room / max(1, n - 1), 0.20 * limit)
-      floor <- -room + gap * (seq_len(n) - 1)
-      offset <- cummax(pmax(0, labels$response_b[indices] - floor))
-      labels$label_y[indices] <- floor + pmin(offset, room - floor[n])
-      labels$label_x[indices] <- if (left) -0.62 * limit else 0.62 * limit
-      labels$align[indices] <- if (left) 1 else 0
+      anchor <- if (left) -0.98 * x_limit else 0.98 * x_limit
+      labels$label_x[indices] <- anchor
+      labels$align[indices] <- if (left) 0 else 1
+      # Choose positions in a side margin that clear both points and earlier labels.
+      # Keep the most discordant coordinates when a panel cannot fit all callouts.
+      positions <- seq(-0.72 * y_limit, 0.72 * y_limit, length.out = 101)
+      priority <- order(-abs(labels$response_a[indices] - labels$response_b[indices]), labels$point_label[indices])
+      for (i in indices[priority]) {
+        text_width <- 2 * x_limit * font * (0.65 * nchar(labels$point_label[i], type = "width") + 0.5) / width_pt
+        covered <- if (left) points$response_a <= anchor + text_width else points$response_a >= anchor - text_width
+        occupied_y <- points$response_b[covered]
+        candidates <- positions[vapply(positions, function(y) all(abs(y - occupied_y) > 0.76 * line_height), logical(1))]
+        if (!length(candidates)) next
+        center <- candidates[which.min(abs(candidates - labels$response_b[i]))]
+        labels$label_y[i] <- center
+        labels$visible[i] <- TRUE
+        positions <- positions[abs(positions - center) > line_height]
+      }
     }
   }
-  quadrants <- data.frame(
-    x = c(-1, 1, -1, 1) * x_limit * 0.96, y = c(1, 1, -1, -1) * limit * 0.94,
-    hjust = c(0, 1, 0, 1), label = c("\u2212 / +", "+ / +", "\u2212 / \u2212", "+ / \u2212")
-  )
+  labels <- labels[labels$visible, , drop = FALSE]
+  pairs <- unique(d[c("species_a", "species_b", "species_pair")])
+  quadrants <- do.call(rbind, lapply(seq_len(nrow(pairs)), function(i) {
+    a <- pairs$species_a[i]
+    b <- pairs$species_b[i]
+    data.frame(species_pair = pairs$species_pair[i],
+      x = c(-1, 1, -1, 1) * x_limit * 0.96, y = c(1, 1, -1, -1) * y_limit * 0.93,
+      hjust = c(0, 1, 0, 1), label = c(paste0(a, " down, ", b, " up"), "Both up",
+                                        "Both down", paste0(a, " up, ", b, " down")))
+  }))
+  long <- nchar(quadrants$label) > 22
+  quadrants$label[long] <- sub(", ", ",\n", quadrants$label[long], fixed = TRUE)
+  quadrants$y[long] <- quadrants$y[long] * .94
   p <- ggplot(d, aes(response_a, response_b)) +
     geom_hline(yintercept = 0, colour = SC_NEUTRAL, linewidth = 0.38) +
     geom_vline(xintercept = 0, colour = SC_NEUTRAL, linewidth = 0.38) +
@@ -134,13 +167,15 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
     geom_point(aes(colour = highlight_group, shape = highlight_group), size = 1.9, alpha = 0.83) +
     geom_text(data = quadrants, aes(x, y, label = label, hjust = hjust), inherit.aes = FALSE,
       colour = "black", size = sc_text_size(opts)) +
-    geom_text(data = labels, aes(x = label_x, y = label_y, label = point_label, hjust = align),
-      colour = "black", size = sc_text_size(opts)) +
+    geom_label(data = labels, aes(x = label_x, y = label_y, label = point_label, hjust = align),
+      colour = "black", fill = "white", linewidth = 0, label.padding = grid::unit(0.02, "lines"),
+      size = sc_text_size(opts)) +
     scale_colour_manual(values = highlight_colors, name = NULL) +
     scale_shape_manual(values = c("Other coordinate" = 16, "Highlighted coordinate" = 17), name = NULL) +
-    coord_fixed(xlim = c(-x_limit, x_limit), ylim = c(-limit, limit)) +
-    sc_overall_theme(opts) + theme(legend.position = "bottom")
-  p <- sc_overall_facets(p, d, c("comparison", "species_pair", "cell_type", "state", "component", "scale"))
+    coord_fixed(xlim = c(-x_limit, x_limit), ylim = c(-y_limit, y_limit)) +
+    sc_overall_theme(opts) + theme(legend.position = "bottom",
+                                   legend.spacing.y = grid::unit(1.3, "pt"))
+  p <- sc_overall_facets(p, d, c("comparison", "species_pair", "cell_scope", "component", "scale"))
   same_pair <- length(unique(d$species_pair)) == 1
   units <- unique(d$scale[!is.na(d$scale) & nzchar(d$scale)])
   unit_label <- if (length(units) == 1L) paste0("\n", sc_clean_text(units))
@@ -148,7 +183,8 @@ sc_plot_disease_response_concordance <- function(tables, meta, opts) {
     x = paste0(sc_clean_text(if (same_pair) d$species_a[[1]] else "First species"), " disease \u2212 control"),
     y = paste0(sc_clean_text(if (same_pair) d$species_b[[1]] else "Second species"), " disease \u2212 control", unit_label)
   )
-  sc_labels(p, opts, "Disease response concordance")
+  p <- sc_add_hierarchy_keys(p, d, meta, opts) + theme(legend.box = "vertical")
+  sc_labels(p, opts, "Disease response concordance", if (length(unique(d$cell_scope)) == 1L) d$cell_scope[1])
 }
 
 sc_overall_condition <- function(x) {
@@ -174,32 +210,47 @@ sc_plot_baseline_calibration <- function(tables, meta, opts) {
     ifelse(d$phase == 0, "Control", "Disease"), ifelse(d$phase == 0, "Reference", "Transported"))
   d$stage <- factor(d$stage, levels = c("Control", "Disease", "Reference", "Transported"))
   scales <- unique(d$scale[!is.na(d$scale) & nzchar(d$scale)])
-  context_fields <- c("gene", "gene_b", "cell_type", "state",
+  d$component <- sc_overall_source(d$component)
+  context_fields <- c("gene", "gene_b",
     if (length(unique(d$comparison)) > 1) "comparison",
     if (length(unique(d$component)) > 1) "component",
     if (length(scales) > 1) "scale")
-  d$context <- sc_overall_context(d, context_fields, "Selected profile")
+  d$context <- paste(sc_overall_context(d, context_fields, "Profile"), cg_cell_scope(d, sep = "\n"), sep = "\n")
   d$group <- interaction(d$context, d$species, d$panel, drop = TRUE)
   summary <- d[is.finite(d$estimate) & (is.na(d$donor) | !nzchar(d$donor)), , drop = FALSE]
   individual <- d[is.finite(d$value) & !is.na(d$donor) & nzchar(d$donor) & d$panel == "Original", , drop = FALSE]
   if (!nrow(summary)) stop("No arm-level original or transported estimates were saved for this selection.", call. = FALSE)
   complete <- summary[ave(summary$phase, summary$group, FUN = function(x) length(unique(x))) == 2L, , drop = FALSE]
+  original <- complete[complete$panel == "Original", , drop = FALSE]
+  strip_labels <- vapply(split(original, original$context), function(part) {
+    effects <- vapply(split(part, part$species), function(rows) {
+      values <- unique(rows[c("phase", "estimate")])
+      if (nrow(values) != 2L) return("")
+      delta <- values$estimate[values$phase == 1] - values$estimate[values$phase == 0]
+      paste(rows$species[1], if (delta == 0) "0" else sprintf("%+.3g", delta))
+    }, character(1))
+    paste(effects[nzchar(effects)], collapse = "  |  ")
+  }, character(1))
+  context_label <- function(keys) vapply(keys, function(key) {
+    change <- unname(strip_labels[key])
+    if (!is.na(change) && nzchar(change)) key <- paste(key, change, sep = "\n")
+    paste(unlist(lapply(strsplit(key, "\n", fixed = TRUE)[[1]], strwrap, width = 32)), collapse = "\n")
+  }, character(1))
   intervals <- summary[is.finite(summary$lower) & is.finite(summary$upper) & summary$lower <= summary$upper, , drop = FALSE]
   cols <- sc_colors(meta, "species", unique(d$species), opts)
   marker <- stats::setNames(rep(c(16, 17, 15, 18, 3, 4), length.out = length(cols)), names(cols))
-  facets <- if (length(unique(d$context)) > 1) context ~ panel else . ~ panel
   p <- ggplot(summary, aes(x = stage, y = estimate, colour = species, group = group)) +
     geom_point(data = individual, aes(x = stage, y = value, colour = species), inherit.aes = FALSE,
       alpha = 0.27, size = 1.25, position = position_jitter(width = 0.055, height = 0, seed = 7), show.legend = FALSE) +
     geom_line(data = complete, aes(linetype = species), linewidth = 0.77) +
     geom_errorbar(data = intervals, aes(ymin = lower, ymax = upper), width = 0.07, linewidth = 0.53) +
     geom_point(aes(shape = species), size = 2.65) +
-    scale_colour_manual(values = cols, labels = sc_clean_text, name = NULL) +
-    scale_shape_manual(values = marker, labels = sc_clean_text, name = NULL) +
-    scale_linetype_discrete(labels = sc_clean_text, name = NULL) +
+    scale_colour_manual(values = cols, labels = sc_clean_text, name = "Species") +
+    scale_shape_manual(values = marker, labels = sc_clean_text, name = "Species") +
+    scale_linetype_discrete(labels = sc_clean_text, name = "Species") +
     scale_x_discrete(expand = expansion(add = 0.19)) +
-    facet_grid(facets, scales = "free", drop = FALSE, axes = "all_y", axis.labels = "all_y",
-      labeller = labeller(context = label_wrap_gen(width = 19))) +
+    facet_grid(context ~ panel, scales = "free", drop = FALSE, axes = "all_y", axis.labels = "all_y",
+      labeller = labeller(context = context_label)) +
     labs(x = NULL, y = "Profile estimate") +
     sc_overall_theme(opts) +
     theme(strip.placement = "outside", strip.text.y.right = element_text(angle = 0, hjust = 0),
@@ -207,14 +258,17 @@ sc_plot_baseline_calibration <- function(tables, meta, opts) {
           axis.title.y = element_text(margin = margin(r = 4, unit = "pt")),
           axis.ticks.length.y = grid::unit(2, "pt"), panel.spacing.x = grid::unit(0.6, "lines"))
   if (length(scales) == 1L) p <- p + labs(y = sc_clean_text(scales))
-  sc_labels(p, opts, "Baseline calibration")
+  p <- sc_add_hierarchy_keys(p, summary, meta, opts)
+  sc_labels(p, opts, "Baseline calibration",
+    if (any(nzchar(strip_labels))) "Signed changes show disease \u2212 control on the original scale.")
 }
 
 sc_plot_source_waterfall <- function(tables, meta, opts) {
   d <- sc_overall_data(tables, "sources", c("source", "estimate"),
     list(status = "", comparison = "", cell_type = "", state = ""))
   d$estimate[sc_overall_missing(d$status)] <- NA_real_
-  d$panel <- sc_overall_context(d, c("comparison", "cell_type", "state"), "Overall")
+  d$cell_scope <- cg_cell_scope(d)
+  d$panel <- sc_overall_context(d, c("comparison", "cell_scope"), "Overall")
   src <- sc_overall_source_levels(d$source)
   levels <- c(sc_overall_source(src), "Total", "Shown subtotal")
   panels <- lapply(split(d, d$panel), function(rows) {
@@ -272,10 +326,11 @@ sc_plot_source_waterfall <- function(tables, meta, opts) {
     scale_x_continuous(breaks = selected, labels = levels[selected],
       guide = guide_axis(n.dodge = 1)) +
     scale_y_continuous(expand = expansion(mult = c(0.17, 0.20))) +
-    labs(x = NULL, y = "Signed contribution to squared discordance") +
+    labs(x = NULL, y = "Signed contribution to\nsquared discordance") +
     sc_overall_theme(opts) + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
   p <- sc_overall_facets(p, d, "panel", ncol = 1)
-  sc_labels(p, opts, "Source contribution waterfall")
+  p <- sc_add_hierarchy_keys(p, d, meta, opts)
+  sc_labels(p, opts, "Source contribution waterfall", if (length(unique(d$panel)) == 1L) d$cell_scope[1])
 }
 
 # Add a small light backing where a dark tile would obscure black text.
@@ -300,27 +355,35 @@ sc_plot_cell_type_source_heatmap <- function(tables, meta, opts) {
   d <- sc_overall_data(tables, "contextual_sources", c("cell_type", "source", "estimate"),
     list(state = "overall", status = "", comparison = ""))
   d$estimate[sc_overall_missing(d$status)] <- NA_real_
-  d$context <- sc_overall_context(d, c("cell_type", "state"), "Overall")
-  d$state_level <- ifelse(is.na(d$state) | d$state %in% c("", "overall", "all"), "Cell type", "Cell state")
+  resolved_state <- !is.na(d$state) & !d$state %in% c("", "overall", "all")
+  d$context <- cg_hierarchy_display(d$cell_type)
+  if (any(resolved_state)) {
+    subtype <- stats::ave(as.character(d$state[resolved_state]), d$cell_type[resolved_state], FUN = cg_hierarchy_display)
+    d$context[resolved_state] <- paste(d$context[resolved_state], subtype, sep = " / ")
+  }
+  d$context_level <- ifelse(resolved_state, "Subtype", "Cell type")
   d$context <- factor(d$context, levels = rev(unique(d$context)))
   keys <- sc_overall_source_levels(d$source)
   d$source <- factor(d$source, levels = keys, labels = sc_overall_source(keys))
+  d$key_column <- "_cell_context_key"
   limit <- sc_overall_symmetric(d$estimate)
   d$text <- ifelse(is.finite(d$estimate), sprintf("%.2f", d$estimate), "\u00d7")
   d$text[d$text == "-0.00"] <- "0.00"
   p <- ggplot(d, aes(source, context)) +
-    scale_x_discrete(labels = sc_source_axis_labels) +
-    scale_y_discrete(labels = cg_display_label) +
+    scale_x_discrete(limits = c(d$key_column[1], levels(d$source)),
+      labels = c("Cell\ncontext", unname(sc_source_axis_labels(levels(d$source))))) +
     geom_tile(aes(fill = estimate), colour = "white", linewidth = 0.42) +
     scale_fill_gradientn(colours = sc_diverging(opts), limits = c(-limit, limit), na.value = SC_NEUTRAL,
       labels = scales::label_number(accuracy = 0.01),
       name = "Signed\ncontribution\nto squared\ndiscordance") +
-    labs(x = NULL, y = NULL) +
+    labs(x = NULL, y = if (any(resolved_state)) "Cell type / Subtype" else "Cell type") +
     sc_overall_theme(opts)
   if (nrow(d) / max(1, length(unique(d$comparison))) <= 120) {
     p <- sc_overall_tile_labels(p, d, opts)
   }
-  p <- sc_overall_facets(p, d, c("state_level", "comparison"), scales = "free_y")
+  p <- sc_overall_facets(p, d, c("context_level", "comparison"), scales = "free_y")
+  if (length(keys) > 2L) p <- p + theme(axis.text.x = element_text(angle = 35, hjust = 1, vjust = 1))
+  p <- sc_add_hierarchy_keys(p, d, meta, opts, y = "context", x = "key_column")
   sc_labels(p, opts, "Discordance sources by cellular context")
 }
 
@@ -422,7 +485,8 @@ sc_plot_source_forest <- function(tables, meta, opts) {
     d$upper <- d$share_upper
   }
   d <- sc_overall_support(d)
-  d$context <- sc_overall_context(d, c("comparison", "cell_type", "state"), "Overall")
+  d$cell_scope <- cg_cell_scope(d)
+  d$context <- sc_overall_context(d, c("comparison", "cell_scope"), "Overall")
   source_order <- rev(sc_overall_source_levels(d$source))
   d$label <- factor(d$source, levels = source_order, labels = sc_overall_source(source_order))
   available <- d[is.finite(d$estimate), , drop = FALSE]
@@ -442,5 +506,6 @@ sc_plot_source_forest <- function(tables, meta, opts) {
     sc_overall_theme(opts)
   if (share_mode) p <- p + scale_x_continuous(labels = scales::label_percent())
   p <- sc_overall_facets(p, d, "context")
-  sc_labels(p, opts, "Source contribution forest")
+  p <- sc_add_hierarchy_keys(p, d, meta, opts)
+  sc_labels(p, opts, "Source contribution forest", if (length(unique(d$context)) == 1L) d$cell_scope[1])
 }

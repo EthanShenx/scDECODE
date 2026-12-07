@@ -1,4 +1,3 @@
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -15,12 +14,12 @@ from scdecode.analysis import (
 )
 from scdecode.core import SOURCES, Schema
 from scdecode.downstream import (
-    assess_gene_panel_stability, attribute_discordance_to_genes, compute_cell_state_embedding,
-    compute_gene_panel_frontier, evaluate_gene_panel_coverage, evaluate_heldout_reporter_reconstruction,
-    select_minimum_gene_panel, summarize_cell_type_composition,
+    attribute_discordance_to_genes, compute_cell_state_embedding,
+    evaluate_gene_panel_coverage, evaluate_heldout_reporter_reconstruction,
+    summarize_cell_type_composition,
 )
 from scdecode.estimate import fit
-from scdecode.panels import direct_attribution, evaluate_panel, panel_frontier, solve_panel
+from scdecode.panels import direct_attribution, evaluate_panel
 from scdecode.pipeline import (
     prepare_cross_species_inputs, split_discovery_and_estimation_donors,
     summarize_donor_state_profiles, use_annotated_cell_states,
@@ -48,6 +47,9 @@ def test_composition_matches_captured_fractions_before_fitting(analysis):
     frame = summarize_cell_type_composition(profiles)
     assert set(frame.comparison) == {profiles.comparison}
     assert set(frame.level) == {"type"}
+    with_subtypes = summarize_cell_type_composition(profiles, include_subtypes=True)
+    conditional = with_subtypes.query("level == 'state' and view == 'donor'")
+    assert np.allclose(conditional.groupby(["species", "condition", "donor", "cell_type"]).fraction.sum(), 1)
     by_donor = frame.query("view == 'donor'")
     groups = ["species", "condition", "cell_type"]
     means = by_donor.groupby(groups).fraction.mean().sort_index()
@@ -102,7 +104,7 @@ def test_attribution_recovers_signed_gene_and_structural_energy(analysis):
     _, _, comparison = analysis
     point = comparison.decomposition
     genes = point.metric.schema.genes
-    result = attribute_discordance_to_genes(comparison, panel_genes=[genes[0]])
+    result = attribute_discordance_to_genes(comparison)
     expected = direct_attribution(point)
     assert result.gene_energy == {genes[i]: value for i, value in expected.gene_energy.items()}
     for name in SOURCES:
@@ -111,51 +113,21 @@ def test_attribution_recovers_signed_gene_and_structural_energy(analysis):
     occupancy = sum(row["estimate"] for row in result.plot_tables["gene_free"]
                     if row["cell_type"] == row["state"] == "overall")
     assert total_gene_energy + occupancy == pytest.approx(point.energy)
-    assert all(row["panel"] == (row["gene"] == genes[0]) for row in result.plot_tables["attribution"])
+    for table in ("attribution", "network"):
+        assert all("panel" not in row and "panel_b" not in row for row in result.plot_tables[table])
     assert set(row["comparison"] for row in result.plot_tables["network"]) == {comparison.comparison}
 
 
-def test_coverage_selection_frontier_and_stability_use_named_genes(analysis):
+def test_coverage_uses_supplied_named_genes(analysis):
     _, _, comparison = analysis
     point = comparison.decomposition
     names = point.metric.schema.genes
     coverage = evaluate_gene_panel_coverage(comparison, [names[1], 0, 0])
     assert coverage.genes == names[:2]
     assert coverage.targets == evaluate_panel(point, (0, 1)).targets
-    targets = {"overall": .4}
-    selected = select_minimum_gene_panel(comparison, targets)
-    raw = solve_panel(point, targets)
-    assert selected.genes == tuple(names[i] for i in raw.genes)
-    assert selected.coverage.overall.molecular_fraction >= targets["overall"]
-    frontier = compute_gene_panel_frontier(point, [1, 3], candidate_genes=names[:4])
-    baseline = panel_frontier(point, [1, 3], candidate_genes=range(4))
-    for size, candidate in frontier.items():
-        assert candidate.genes == tuple(names[i] for i in baseline[size].genes)
-        assert candidate.objective == pytest.approx(baseline[size].objective)
-    resamples = (item for item in [comparison, point])
-    stability = assess_gene_panel_stability(resamples, targets)
-    assert stability.attempted == stability.feasible == stability.certified == 2
-    assert stability.mean_jaccard == 1
-    assert stability.selection_frequency == {gene: float(gene in selected.genes) for gene in names}
-    assert stability.coverage_fractions["overall"] == pytest.approx([selected.coverage.overall.molecular_fraction] * 2)
-
-
-def test_panel_failures_and_registry_validation(analysis):
-    _, _, comparison = analysis
-    point = comparison.decomposition
-    wrong_schema = replace(point.metric.schema, genes=tuple(reversed(point.metric.schema.genes)))
-    other = replace(point, metric=replace(point.metric, schema=wrong_schema))
-    with pytest.raises(ValueError, match="ordered"):
-        assess_gene_panel_stability([point, other], {"overall": .8})
-    with pytest.raises(ValueError, match="at least one"):
-        assess_gene_panel_stability([], {"overall": .8})
     for invalid_gene in ["MISSING", False, -1, len(point.metric.schema.genes)]:
         with pytest.raises(ValueError, match="Unknown molecular gene"):
             evaluate_gene_panel_coverage(point, [invalid_gene])
-    impossible = select_minimum_gene_panel(point, {"overall": 1}, candidate_genes=[])
-    assert impossible.genes is None and impossible.status == "infeasible"
-    empty = select_minimum_gene_panel(point, {"overall": 0}, candidate_genes=[])
-    assert empty.genes == ()
 
 
 @pytest.fixture(scope="module")
@@ -198,12 +170,13 @@ def test_reporter_validation_composes_coordinate_and_pareto_tables(reporter_spli
         plt.close(figure)
     only_reconstruction = evaluate_heldout_reporter_reconstruction(train, heldout, schema, ["proxy"], [[2, 3]])
     assert set(only_reconstruction.plot_tables) == {"reconstruction"}
+    assert set(only_reconstruction.evaluations) == {"Supplied gene set"}
 
 
 def test_reporter_validation_requires_matching_panels_and_disjoint_units(reporter_splits):
     train, heldout, schema, point = reporter_splits
     coverage = evaluate_gene_panel_coverage(point, ["driver"])
-    with pytest.raises(ValueError, match="same selected genes"):
+    with pytest.raises(ValueError, match="same genes"):
         evaluate_heldout_reporter_reconstruction(train, heldout, schema, ["proxy"], [[2, 3]], direct_coverage=coverage)
     with pytest.raises(ValueError, match="matching labels"):
         evaluate_heldout_reporter_reconstruction(train, heldout, schema, {"a": ["driver"], "b": ["proxy"]},

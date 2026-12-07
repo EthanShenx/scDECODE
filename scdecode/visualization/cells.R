@@ -32,10 +32,10 @@ cg_status <- function(status) {
   value <- tolower(gsub("[[:space:]-]+", "_", as.character(status)))
   value[is.na(value)] <- "unresolved"
   pretty <- gsub("[_]+", " ", value)
-  pretty <- gsub("^healthy matched$", "Matched control state", pretty)
-  pretty <- gsub("^novel matched$", "Matched emergent state", pretty)
-  pretty <- gsub("^novel unmatched$", "Unmatched emergent state", pretty)
-  pretty <- gsub("^healthy unmatched$", "Unmatched control state", pretty)
+  pretty <- gsub("^healthy matched$", "Matched control subtype", pretty)
+  pretty <- gsub("^novel matched$", "Matched emergent subtype", pretty)
+  pretty <- gsub("^novel unmatched$", "Unmatched emergent subtype", pretty)
+  pretty <- gsub("^healthy unmatched$", "Unmatched control subtype", pretty)
   pretty <- gsub("^unresolved$", "Unresolved", pretty)
   pretty <- gsub("^practical absence$|^practically absent$", "Practical absence", pretty)
   pretty <- gsub("^insufficient sampling$", "Insufficient sampling", pretty)
@@ -51,75 +51,90 @@ cg_display_label <- function(label) {
   label <- sub("^.*::novel_unmatched::", "Unmatched emergent ", label)
   label <- sub("^.*::novel_shared::", "Shared emergent ", label)
   label <- sub("^.*::unresolved$|^__unresolved(_type)?__$", "Unresolved", label)
-  label <- sub("^Unmatched[[:space:]]*[\u00b7\u2022][[:space:]]*none$", "No corresponding state", label)
+  label <- sub("^Unmatched[[:space:]]*[,\u00b7\u2022][[:space:]]*none$", "No corresponding subtype", label)
   label <- gsub("[[:space:]]*[\u00b7\u2022][[:space:]]*", " / ", label)
   gsub("_+", " ", label)
 }
 
-cg_five_shapes <- function(values) {
-  names <- unique(as.character(values))
-  palette <- c(21, 22, 24, 23, 25, 3, 4, 8, 1, 2, 5, 6)
-  result <- setNames(rep_len(palette, length(names)), names)
-  result[grepl("^Unresolved|Unknown|Insufficient", names, ignore.case = TRUE)] <- 4
-  result[grepl("^Practical", names, ignore.case = TRUE)] <- 1
-  result
+cg_cell_scope <- function(data, sep = "  |  ") {
+  field <- function(key) {
+    if (!key %in% names(data)) return(rep("", nrow(data)))
+    ifelse(is.na(data[[key]]), "", as.character(data[[key]]))
+  }
+  kind <- cg_hierarchy_display(field("cell_type"))
+  state <- cg_hierarchy_display(field(if ("state" %in% names(data)) "state" else "subtype"))
+  type_label <- ifelse(!nzchar(kind), "Cell type unreported",
+    ifelse(kind %in% c("overall", "all"), "All cell types", paste("Cell type =", kind)))
+  state_label <- ifelse(state %in% c("overall", "all"),
+    ifelse(type_label == "All cell types", "", "All subtypes"), paste("Subtype =", state))
+  ifelse(nzchar(state) & nzchar(state_label), paste(type_label, state_label, sep = sep), type_label)
+}
+
+cg_hierarchy_labels <- function(values) {
+  labels <- cg_display_label(values)
+  duplicate <- duplicated(labels) | duplicated(labels, fromLast = TRUE)
+  nested <- duplicate & grepl("::", values, fixed = TRUE)
+  labels[nested] <- paste(cg_display_label(sub("::.*", "", values[nested])), labels[nested], sep = " / ")
+  duplicate <- duplicated(labels) | duplicated(labels, fromLast = TRUE)
+  labels[duplicate] <- as.character(values[duplicate])
+  labels
+}
+
+cg_hierarchy_display <- function(values) {
+  values <- as.character(values)
+  keys <- unique(values[!is.na(values)])
+  cg_hierarchy_labels(keys)[match(values, keys)]
+}
+
+cg_hierarchy_field <- function(data, key) {
+  if (key == "state" && !key %in% names(data)) key <- "subtype"
+  if (!key %in% names(data)) stop("Saved subtype coordinates require a ", key, " column")
+  values <- as.character(data[[key]])
+  values[is.na(values) | !nzchar(values)] <- "Unresolved"
+  values
 }
 
 # Kept for saved Plot Studio drafts that use this cellular palette helper.
 cg_sc_colors <- function(meta, key, values, opts = meta$palette_names) sc_colors(meta, key, values, opts)
 
-sc_plot_cell_state_embedding <- function(tables, meta, opts) {
-  data <- tables$embedding
+sc_plot_cell_subtype_embedding <- function(tables, meta, opts) {
+  data <- sc_subtype_table(tables$embedding)
   data <- data[is.finite(data$x) & is.finite(data$y), , drop = FALSE]
   if (!nrow(data)) stop("No finite saved embedding coordinates match the filters")
   data$condition <- factor(data$condition, levels = c("Control", "Disease"))
-  data$display_status <- cg_status(data$status)
-  data$display_state <- as.character(data$state)
-  data$display_state[grepl("unresolved", data$display_status, ignore.case = TRUE)] <- "Unresolved"
-  many_states <- length(unique(data$display_state)) > 12L
-  if (many_states) {
-    # Group states by lineage when a shared legend cannot encode them individually.
-    data$color_value <- as.character(data$cell_type)
-    field <- "cell_type"
-    legend <- "Parent cell type"
-    if (length(unique(data$color_value)) > 12) {
-      data$color_value <- data$display_status
-      field <- "status"
-      legend <- "Assignment"
-    }
+  data$cell_type <- cg_hierarchy_field(data, "cell_type")
+  data$state <- cg_hierarchy_field(data, "state")
+  data$assignment <- cg_status(data$status)
+  late <- grepl("novel|emergent|unresolved", data$assignment, ignore.case = TRUE)
+  data <- data[order(late), , drop = FALSE]
+
+  types <- sc_colors(meta, "cell_type", data$cell_type, opts)
+  subtypes <- sc_colors(meta, "state", data$state, opts)
+  assignments <- sort(unique(data$assignment))
+  shapes <- c(21, 22, 24, 23, 25)
+  p <- ggplot2::ggplot(data, ggplot2::aes(x, y, colour = cell_type, fill = state))
+  if (length(assignments) <= length(shapes)) {
+    p <- p + ggplot2::geom_point(ggplot2::aes(shape = assignment), size = 1.65, stroke = .5, alpha = .9)
   } else {
-    data$color_value <- data$display_state
-    field <- "state"
-    legend <- "Cell state"
+    shapes <- c(shapes, 3, 4, 8, 1, 2, 5, 6)
+    p <- p + ggplot2::geom_point(shape = 21, size = 2.5, stroke = .55, alpha = .9) +
+      ggplot2::geom_point(ggplot2::aes(x, y, shape = assignment), colour = "#333333",
+                          size = .65, stroke = .3, inherit.aes = FALSE)
   }
-  if (field == "status") {
-    # The legend uses display labels while the saved registry stores status codes.
-    raw <- names(meta$palettes$status)
-    meta$label_orders$status <- cg_status(raw)
-    meta$palettes$status <- NULL
-  }
-  palette <- sc_colors(meta, field, data$color_value, opts)
-  same_hue_pair <- length(palette) == 2L && length(unique(palette)) == 1L && field != "status"
-  if (same_hue_pair) {
-    data$point_symbol <- if (length(unique(data$display_status)) == 1L) {
-      cg_display_label(data$color_value)
-    } else {
-      paste0(cg_display_label(data$color_value), " (", data$display_status, ")")
-    }
-  } else {
-    data$point_symbol <- data$display_status
-  }
-  data <- data[order(grepl("novel|emergent|unresolved", data$display_status, ignore.case = TRUE)), , drop = FALSE]
-  p <- ggplot2::ggplot(data, ggplot2::aes(x = x, y = y, fill = color_value, shape = point_symbol)) +
-    ggplot2::geom_point(size = 0.83, stroke = .20, alpha = .69, color = "#29343A") +
-    ggplot2::scale_fill_manual(values = palette, name = legend, labels = cg_display_label) +
-    ggplot2::scale_shape_manual(values = cg_five_shapes(data$point_symbol),
-                                name = if (same_hue_pair) legend else "Assignment") +
-    ggplot2::guides(fill = if (same_hue_pair) "none" else ggplot2::guide_legend(
-                      override.aes = list(shape = 21, size = 2.7, alpha = 1)),
-                    shape = ggplot2::guide_legend(override.aes = list(size = 2.6, alpha = 1))) +
+  p <- p + ggplot2::scale_colour_manual(values = types, name = "Cell type", labels = cg_hierarchy_labels) +
+    ggplot2::scale_fill_manual(values = subtypes, name = "Subtype", labels = cg_hierarchy_labels) +
+    ggplot2::scale_shape_manual(values = setNames(rep_len(shapes, length(assignments)), assignments),
+                                name = "Assignment") +
+    ggplot2::guides(colour = ggplot2::guide_legend(order = 1, ncol = ceiling(length(types) / 12),
+                      override.aes = list(fill = "white", shape = 21, size = 3, stroke = 1, alpha = 1)),
+                    fill = ggplot2::guide_legend(order = 2, ncol = ceiling(length(subtypes) / 12),
+                      override.aes = list(colour = "#444444", shape = 21, size = 3, stroke = .3, alpha = 1)),
+                    shape = ggplot2::guide_legend(order = 3, position = "bottom",
+                      override.aes = list(colour = "#41474B", fill = "white", size = 2.5, alpha = 1))) +
     cg_theme(opts) +
     ggplot2::theme(panel.grid.major = ggplot2::element_blank(),
+                   legend.key.height = grid::unit(12, "pt"), legend.key.width = grid::unit(15, "pt"),
+                   legend.spacing = grid::unit(4, "pt"),
                    axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank())
   if (length(unique(data$comparison)) > 1L) {
     data$arm <- paste(data$species, data$condition)
@@ -139,8 +154,10 @@ sc_plot_cell_state_embedding <- function(tables, meta, opts) {
       ggplot2::theme(strip.text.y = ggplot2::element_text(angle = 0))
   }
   sc_labels(p + ggplot2::labs(x = "Axis 1", y = "Axis 2"),
-            opts, "Cell state embedding")
+            opts, "Cell subtype embedding")
 }
+
+sc_plot_cell_state_embedding <- sc_plot_cell_subtype_embedding
 
 cg_composition_palette <- function(data, meta, opts = meta$palette_names) {
   keys <- sort(unique(data$category))
@@ -166,25 +183,61 @@ cg_composition_palette <- function(data, meta, opts = meta$palette_names) {
   list(data = data, palette = palette, labels = labels)
 }
 
+cg_subtype_composition <- function(data, meta, opts, view) {
+  data$cell_type <- cg_hierarchy_field(data, "cell_type")
+  data$state <- cg_hierarchy_field(data, "state")
+  types <- sc_colors(meta, "cell_type", data$cell_type, opts)
+  subtypes <- sc_colors(meta, "state", data$state, opts)
+  data$parent <- cg_hierarchy_labels(names(types))[match(data$cell_type, names(types))]
+  data$arm <- paste(data$species, data$condition, sep = "\n")
+  data$column <- if (view == "group") data$arm else as.character(data$donor)
+  facets <- if (length(unique(data$comparison)) > 1L) ggplot2::vars(comparison, parent) else ggplot2::vars(parent)
+  breaks <- if (view == "donor" && length(types) > 4L) c(0, 1) else c(0, .5, 1)
+  p <- ggplot2::ggplot(data, ggplot2::aes(column, fraction, colour = cell_type, fill = state)) +
+    ggplot2::geom_col(width = .82, linewidth = .55, na.rm = TRUE) +
+    ggplot2::scale_colour_manual(values = types, name = "Cell type", labels = cg_hierarchy_labels) +
+    ggplot2::scale_fill_manual(values = subtypes, name = "Subtype", labels = cg_hierarchy_labels) +
+    ggplot2::guides(colour = ggplot2::guide_legend(order = 1, override.aes = list(fill = "white", linewidth = 1.1)),
+                    fill = ggplot2::guide_legend(order = 2, ncol = ceiling(length(subtypes) / 12),
+                      override.aes = list(colour = "white"))) +
+    ggplot2::scale_y_continuous(labels = scales::label_percent(), breaks = breaks,
+                                expand = ggplot2::expansion(mult = c(0, .05))) +
+    ggplot2::coord_cartesian(ylim = c(0, 1)) +
+    cg_theme(opts) + ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(),
+                                    legend.key.height = grid::unit(12, "pt"))
+  if (view == "donor") {
+    p <- p + ggplot2::facet_grid(facets, ggplot2::vars(arm), scales = "free_x", labeller = ggplot2::label_wrap_gen(17)) +
+      ggplot2::theme(strip.text.y = ggplot2::element_text(angle = 0), panel.spacing.y = grid::unit(.9, "lines"),
+                     axis.text.x = ggplot2::element_text(angle = 90, hjust = 1))
+  } else {
+    p <- p + ggplot2::facet_wrap(facets, ncol = min(2L, length(types)), scales = "free_x", labeller = ggplot2::label_wrap_gen(25))
+  }
+  sc_labels(p + ggplot2::labs(x = if (view == "donor") "Biological replicate" else NULL,
+                              y = "Fraction within cell type"), opts, "Subtype composition")
+}
+
 sc_plot_cell_composition <- function(tables, meta, opts) {
-  data <- tables$composition
-  data <- data[data$level == "type", , drop = FALSE]
-  if (!nrow(data)) stop("No saved cell-type composition estimates match the filters")
-  views <- intersect(c("donor", "group"), unique(as.character(data$view)))
+  data <- sc_subtype_table(tables$composition)
   desired <- opts$view
-  if (is.null(desired) || !nzchar(desired) || desired == "type") {
+  within_type <- identical(desired, "subtype") || !any(data$level == "type")
+  take <- if (within_type) data$level %in% c("state", "subtype") else data$level == "type"
+  data <- data[take, , drop = FALSE]
+  if (!nrow(data)) stop("No saved composition estimates match the requested cell hierarchy level")
+  views <- intersect(c("donor", "group"), unique(as.character(data$view)))
+  if (is.null(desired) || !nzchar(desired) || desired %in% c("type", "subtype")) {
     desired <- if ("donor" %in% views) "donor" else "group"
   }
   if (!desired %in% views) stop("The requested composition view is absent from the bundle")
   data <- data[data$view == desired, , drop = FALSE]
   data$condition <- factor(data$condition, levels = c("Control", "Disease"))
+  if (within_type) return(cg_subtype_composition(data, meta, opts, desired))
   data$category <- as.character(data$cell_type)
   data$category[is.na(data$category) | !nzchar(data$category)] <- "Unresolved"
   data$context <- if (length(unique(data$comparison)) > 1L) as.character(data$comparison) else ""
   styled <- cg_composition_palette(data, meta, opts)
   data <- styled$data
   data$column <- if (desired == "donor") as.character(data$donor) else as.character(data$condition)
-  labels <- cg_display_label(styled$labels)
+  labels <- setNames(cg_hierarchy_labels(styled$labels), names(styled$labels))
   p <- ggplot2::ggplot(data, ggplot2::aes(x = column, y = fraction, fill = category))
   if (length(styled$palette) == 2L && length(unique(styled$palette)) == 1L) {
     styles <- setNames(c("solid", "dashed"), names(styled$palette))

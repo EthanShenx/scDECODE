@@ -8,7 +8,7 @@ from scdecode.pipeline import (
     UNRESOLVED_STATE,
     UNRESOLVED_TYPE,
     prepare_atlas_inputs,
-    run_anndata,
+    run_moment_anndata,
 )
 
 
@@ -54,7 +54,7 @@ def test_anndata_fixed_axes_keep_unresolved_and_report_qc(tmp_path):
     mouse.write_h5ad(path)
     backed = read_h5ad(path, backed="r")
     try:
-        result = run_anndata(
+        result = run_moment_anndata(
             human, backed, REGISTRY, state_levels={"keratinocyte": ["basal"]}, **_fit_args()
         )
     finally:
@@ -72,7 +72,7 @@ def test_learned_states_freeze_discovery_and_exclude_its_units():
     train = {(species, f"{condition}-{unit}") for species in ("human", "mouse")
              for condition in (0, 1) for unit in (0, 1)}
     human.X[-1, 3] = 100
-    result = run_anndata(
+    result = run_moment_anndata(
         human, mouse, REGISTRY, anchor_genes=["anchor"], learn_states=True,
         discovery_units=train, min_donors=2, **_fit_args()
     )
@@ -89,9 +89,9 @@ def test_learned_states_freeze_discovery_and_exclude_its_units():
 def test_anndata_rejects_gene_role_overlap_and_untrained_learning():
     human, mouse = _datasets()
     with pytest.raises(ValueError, match="disjoint"):
-        run_anndata(human, mouse, REGISTRY, anchor_genes=["gene1"], **_fit_args())
+        run_moment_anndata(human, mouse, REGISTRY, anchor_genes=["gene1"], **_fit_args())
     with pytest.raises(ValueError, match="discovery units"):
-        run_anndata(human, mouse, REGISTRY, anchor_genes=["anchor"], learn_states=True, **_fit_args())
+        run_moment_anndata(human, mouse, REGISTRY, anchor_genes=["anchor"], learn_states=True, **_fit_args())
 
 
 def test_prepare_atlas_explicit_mapping_preserves_source_and_unresolved():

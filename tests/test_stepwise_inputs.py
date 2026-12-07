@@ -19,6 +19,8 @@ from test_pipeline import REGISTRY, _datasets, _fit_args
 
 def test_fixed_states_qc_and_normalization_can_be_reused(tmp_path):
     human, mouse = _datasets()
+    # Mixed input vintages can use the new and original annotation column names.
+    human.obs.rename(columns={"state": "subtype"}, inplace=True)
     mouse.obs.loc["2", "state"] = "unknown"
     mouse.X[4, 2] = 0
     mouse_path = tmp_path / "mouse.h5ad"
@@ -163,12 +165,12 @@ def test_preparation_rejects_unknown_fit_options():
 
 def test_estimation_with_externally_frozen_metric_and_reference_controls():
     import scdecode as sd
-    from scdecode.pipeline import run_anndata
+    from scdecode.pipeline import run_moment_anndata
 
     human, mouse = _datasets()
     opts = _fit_args()
     opts["fit_options"] = {"metric_options": {"scale_floor": .5, "edge_mask": [False]}}
-    training = run_anndata(human, mouse, REGISTRY, **opts).fit
+    training = run_moment_anndata(human, mouse, REGISTRY, **opts).fit
     mouse.X[:, 0] = mouse.X[:, 0] * 2
     opts["fit_options"] = {
         "metric": training.metric, "fixed_controls": training.controls,
@@ -182,6 +184,6 @@ def test_estimation_with_externally_frozen_metric_and_reference_controls():
     assert metric is training.metric
     responses = sd.compute_species_disease_responses(profiles)
     stepwise = sd.evaluate_reference_sensitivity(responses, metric).fit
-    original = run_anndata(human, mouse, REGISTRY, **opts).fit
+    original = run_moment_anndata(human, mouse, REGISTRY, **opts).fit
     for weight, result in original.reference_results.items():
         np.testing.assert_array_equal(result.delta, stepwise.reference_results[weight].delta)

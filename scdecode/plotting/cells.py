@@ -23,8 +23,25 @@ def display_label(value):
                          ("novel_unmatched", "Unmatched emergent"), ("novel_shared", "Shared emergent")):
         value = re.sub(r"^.*::" + code + "::", prefix + " ", value)
     value = re.sub(r"^.*::unresolved$|^__unresolved(?:_type)?__$", "Unresolved", value)
-    value = re.sub(r"^Unmatched\s*[·•]\s*none$", "No corresponding state", value)
+    value = re.sub(r"^Unmatched\s*[,·•]\s*none$", "No corresponding subtype", value)
     return re.sub(r"_+", " ", re.sub(r"\s*[·•]\s*", " / ", value))
+
+
+def cell_scope(data, separator="  |  "):
+    """Display the saved cell type and subtype, including aggregate levels."""
+    subtype = "state" if "state" in data else "subtype"
+    fields = data.reindex(columns=["cell_type", subtype]).fillna("").astype(str)
+    fields = fields.apply(hierarchy_display)
+    def scope(kind, state):
+        if kind in ("overall", "all"):
+            kind = "All cell types"
+        else:
+            kind = f"Cell type = {kind}" if kind else "Cell type unreported"
+        if state in ("overall", "all"):
+            return kind if kind == "All cell types" else separator.join((kind, "All subtypes"))
+        return separator.join((kind, f"Subtype = {state}")) if state else kind
+    return pd.Series([scope(kind, state) for kind, state in fields.itertuples(index=False, name=None)],
+                     index=data.index, dtype=str)
 
 
 def _status(value):
@@ -32,8 +49,8 @@ def _status(value):
         return "Unresolved"
     key = re.sub(r"[\s_-]+", " ", str(value).lower())
     return {
-        "healthy matched": "Matched Control State", "novel matched": "Matched Emergent State",
-        "novel unmatched": "Unmatched Emergent State", "healthy unmatched": "Unmatched Control State",
+        "healthy matched": "Matched Control Subtype", "novel matched": "Matched Emergent Subtype",
+        "novel unmatched": "Unmatched Emergent Subtype", "healthy unmatched": "Unmatched Control Subtype",
         "practically absent": "Practical Absence", "matched": "Reciprocal Match", "reciprocal": "Reciprocal Match",
     }.get(key, key.title())
 
@@ -42,17 +59,29 @@ def _condition(series):
     return pd.Categorical(series, categories=["Control", "Disease"], ordered=True)
 
 
-def _shapes(values):
-    markers = ("o", "s", "^", "D", "v", "+", "x", "*", r"$\circ$", r"$\triangle$", r"$\diamond$", r"$\triangledown$")
-    shapes = {}
-    for index, label in enumerate(pd.unique(values)):
-        if re.search(r"^Unresolved|Unknown|Insufficient", label, re.I):
-            shapes[label] = "x"
-        elif re.match("Practical", label, re.I):
-            shapes[label] = r"$\circ$"
-        else:
-            shapes[label] = markers[index % len(markers)]
-    return shapes
+def hierarchy_labels(values):
+    """Keep display labels readable and distinguish colliding saved identifiers."""
+    values = list(values)
+    displays = [display_label(value) for value in values]
+    repeated = set(pd.Series(displays, dtype=str).loc[lambda x: x.duplicated(keep=False)])
+    labels = [f"{display_label(str(raw).split('::')[0])} / {short}"
+              if short in repeated and "::" in str(raw) else short for raw, short in zip(values, displays)]
+    repeated = set(pd.Series(labels, dtype=str).loc[lambda x: x.duplicated(keep=False)])
+    return [str(raw) if label in repeated else label for raw, label in zip(values, labels)]
+
+
+def hierarchy_display(values):
+    """Map a row-aligned Series onto distinct hierarchy labels, preserving missing values."""
+    keys = values.dropna().unique()
+    return values.map(dict(zip(keys, hierarchy_labels(keys))), na_action="ignore")
+
+
+def _hierarchy_field(data, key):
+    if key == "state" and key not in data:
+        key = "subtype"
+    if key not in data:
+        raise ValueError(f"Saved subtype coordinates require a {key} column")
+    return data[key].astype("string").fillna("Unresolved").replace("", "Unresolved")
 
 
 def _wrapped(width):
@@ -69,7 +98,7 @@ def _donor_tick_labels(values):
     return [value if i % stride == 0 else "" for i, value in enumerate(values)]
 
 
-def sc_plot_cell_state_embedding(tables, meta, opts):
+def sc_plot_cell_subtype_embedding(tables, meta, opts):
     saved = tables["embedding"]
     x = pd.to_numeric(saved.x, errors="coerce")
     y = pd.to_numeric(saved.y, errors="coerce")
@@ -77,50 +106,44 @@ def sc_plot_cell_state_embedding(tables, meta, opts):
     if data.empty:
         raise ValueError("No finite saved embedding coordinates match the filters")
     data["condition"] = _condition(data["condition"])
-    data["point_symbol"] = data.status.map(_status)
-    data["color_value"] = data.state.mask(data.point_symbol.str.contains("Unresolved", case=False), "Unresolved")
-    field, legend = "state", "Cell state"
-    if data.color_value.nunique(dropna=False) > 12:
-        data["color_value"] = data.cell_type
-        field, legend = "cell_type", "Parent cell type"
-        if data.color_value.nunique(dropna=False) > 12:
-            data["color_value"] = data.point_symbol
-            field, legend = "status", "Assignment"
-    if field == "status":
-        # Translate the full saved status registry before assigning colours to the displayed statuses.
-        status_meta = type(meta)({**meta.levels, "status": [_status(x) for x in meta.levels.get("status", [])]}, opts)
-        palette = status_meta.colors(field, data.color_value)
-        meta.used[field] = palette
-    else:
-        palette = meta.colors(field, data.color_value)
-    same_hue = field != "status" and len(palette) == 2 and len(set(palette.values())) == 1
-    late = data.point_symbol.str.contains("novel|emergent|unresolved", case=False)
-    if same_hue:
-        names = data.color_value.map(display_label)
-        data["point_symbol"] = names if data.point_symbol.nunique() == 1 else names + " (" + data.point_symbol + ")"
+    data["cell_type"] = _hierarchy_field(data, "cell_type")
+    data["state"] = _hierarchy_field(data, "state")
+    data["assignment"] = data.status.map(_status)
+    late = data.assignment.str.contains("novel|emergent|unresolved", case=False)
     data = data.loc[late.sort_values(kind="stable").index].reset_index(drop=True)
-    fill_order = sorted(palette, key=str.casefold)
-    data["color_value"] = pd.Categorical(data.color_value, categories=fill_order, ordered=True)
     multiple = data.comparison.nunique() > 1
     if multiple:
         data["arm"] = data.species + " " + data.condition.astype(str)
-    shape_guide = pn.guide_legend(order=2, override_aes={"fill": "none", "size": 2.6, "alpha": 1})
-    fill_guide = pn.guide_legend(order=1, override_aes={"shape": "o", "size": 2.7, "alpha": 1})
-    if field == "status":
-        # Shape and fill share the same legend in the high-cardinality fallback.
-        fill_guide = pn.guide_legend(override_aes={"size": 2.7, "alpha": 1})
-        shape_guide = pn.guide_legend()
-    p = (
-        pn.ggplot(data, pn.aes("x", "y", fill="color_value", shape="point_symbol"))
-        + pn.geom_point(size=.83, stroke=.2, alpha=.69, color="#29343A")
-        + pn.scale_fill_manual(values=palette, name=legend, labels=lambda xs: [display_label(x) for x in xs])
-        + pn.scale_shape_manual(values=_shapes(data.point_symbol), name=legend if same_hue else "Assignment")
-        + pn.scale_x_continuous(breaks=breaks_extended(n=3))
-        + pn.scale_y_continuous(breaks=breaks_extended(n=3))
-        + pn.guides(fill="none" if same_hue else fill_guide, shape=shape_guide)
-        + theme_scdecode(opts)
-        + pn.theme(panel_grid_major=pn.element_blank())
-    )
+
+    types = meta.colors("cell_type", data.cell_type)
+    subtypes = meta.colors("state", data.state)
+    assignments = sorted(data.assignment.unique(), key=str.casefold)
+    markers = ("o", "s", "^", "D", "v")
+    p = pn.ggplot(data, pn.aes("x", "y", color="cell_type", fill="state"))
+    if len(assignments) <= len(markers):
+        p += pn.geom_point(pn.aes(shape="assignment"), size=1.65, stroke=.5, alpha=.9)
+    else:
+        # R has five shapes supporting both a colored outline and fill. Keep both
+        # channels on the outer circle and draw the assignment glyph in its center.
+        markers += ("+", "x", "*", "<", ">", "p", "h")
+        p += pn.geom_point(shape="o", size=2.5, stroke=.55, alpha=.9)
+        p += pn.geom_point(pn.aes("x", "y", shape="assignment"), color="#333333",
+                           size=.65, stroke=.3, inherit_aes=False)
+    type_guide = pn.guide_legend(order=1, ncol=max(1, (len(types) + 11) // 12),
+                                 override_aes={"fill": "white", "shape": "o", "size": 3, "stroke": 1, "alpha": 1})
+    subtype_guide = pn.guide_legend(order=2, ncol=max(1, (len(subtypes) + 11) // 12),
+                                    override_aes={"color": "#444444", "shape": "o", "size": 3, "stroke": .3, "alpha": 1})
+    status_guide = pn.guide_legend(order=3, position="bottom",
+                                   override_aes={"color": "#41474B", "fill": "white", "size": 2.5, "alpha": 1})
+    p += pn.scale_color_manual(values=types, name="Cell type", labels=hierarchy_labels)
+    p += pn.scale_fill_manual(values=subtypes, name="Subtype", labels=hierarchy_labels)
+    p += pn.scale_shape_manual(values={label: markers[i % len(markers)] for i, label in enumerate(assignments)},
+                               name="Assignment")
+    p += pn.guides(color=type_guide, fill=subtype_guide, shape=status_guide)
+    p += pn.scale_x_continuous(breaks=breaks_extended(n=3))
+    p += pn.scale_y_continuous(breaks=breaks_extended(n=3))
+    p += theme_scdecode(opts) + pn.theme(panel_grid_major=pn.element_blank(),
+                                         legend_key_height=12, legend_key_width=15, legend_spacing=4)
     if multiple:
         extent = []
         for comparison, block in data.groupby("comparison", observed=True):
@@ -133,21 +156,58 @@ def sc_plot_cell_state_embedding(tables, meta, opts):
     else:
         p += pn.facet_grid("species", "condition", drop=False)
         p += pn.theme(strip_text_y=pn.element_text(rotation=0))
-    return labels(p + pn.labs(x="Axis 1", y="Axis 2"), opts, "Cell state embedding")
+    return labels(p + pn.labs(x="Axis 1", y="Axis 2"), opts, "Cell subtype embedding")
+
+
+sc_plot_cell_state_embedding = sc_plot_cell_subtype_embedding
+
+
+def _subtype_composition(data, meta, opts, view):
+    data["cell_type"] = _hierarchy_field(data, "cell_type")
+    data["state"] = _hierarchy_field(data, "state")
+    types = meta.colors("cell_type", data.cell_type)
+    subtypes = meta.colors("state", data.state)
+    data["parent"] = data.cell_type.map(dict(zip(types, hierarchy_labels(types))))
+    data["arm"] = data.species.astype(str) + "\n" + data.condition.astype(str)
+    data["column"] = data.arm if view == "group" else data.donor.astype(str)
+    facets = ["comparison", "parent"] if data.comparison.nunique() > 1 else ["parent"]
+    breaks = [0, 1] if view == "donor" and len(types) > 4 else [0, .5, 1]
+    p = (pn.ggplot(data, pn.aes("column", "fraction", color="cell_type", fill="state"))
+         + pn.geom_col(width=.82, size=.55, na_rm=True)
+         + pn.scale_color_manual(values=types, name="Cell type", labels=hierarchy_labels)
+         + pn.scale_fill_manual(values=subtypes, name="Subtype", labels=hierarchy_labels)
+         + pn.guides(color=pn.guide_legend(order=1, override_aes={"fill": "white", "size": 1.1}),
+                     fill=pn.guide_legend(order=2, ncol=max(1, (len(subtypes) + 11) // 12),
+                                          override_aes={"color": "white"}))
+         + pn.scale_y_continuous(labels=label_percent(), breaks=breaks, expand=(0, 0, .05, 0))
+         + pn.coord_cartesian(ylim=(0, 1))
+         + theme_scdecode(opts) + pn.theme(panel_grid_major_x=pn.element_blank(), legend_key_height=12))
+    if view == "donor":
+        p += pn.facet_grid(facets, "arm", scales="free_x", labeller=_wrapped(17))
+        p += pn.scale_x_discrete(labels=_donor_tick_labels)
+        p += pn.theme(strip_text_y=pn.element_text(rotation=0), panel_spacing_y=.024,
+                      axis_text_x=pn.element_text(rotation=90, va="top", ha="center"))
+    else:
+        p += pn.facet_wrap(facets, ncol=min(2, len(types)), scales="free_x", labeller=_wrapped(25))
+    return labels(p + pn.labs(x="Biological replicate" if view == "donor" else "",
+                              y="Fraction within cell type"), opts, "Subtype composition")
 
 
 def sc_plot_cell_composition(tables, meta, opts):
     data = tables["composition"]
-    data = data.loc[data.level == "type"]
-    if data.empty:
-        raise ValueError("No saved cell-type composition estimates match the filters")
     view = opts.get("view")
-    if not view or view == "type":
+    within_type = view == "subtype" or not (data.level == "type").any()
+    data = data.loc[data.level.isin(("state", "subtype")) if within_type else data.level == "type"]
+    if data.empty:
+        raise ValueError("No saved composition estimates match the requested cell hierarchy level")
+    if not view or view in ("type", "subtype"):
         view = "donor" if (data.view == "donor").any() else "group"
     data = data.loc[data.view == view].copy()
     if data.empty:
         raise ValueError("The requested composition view is absent from the bundle")
     data["condition"] = _condition(data.condition)
+    if within_type:
+        return _subtype_composition(data, meta, opts, view)
     data["category"] = data.cell_type.replace("", "Unresolved").fillna("Unresolved")
     data["column"] = data.donor.astype(str) if view == "donor" else data.condition.astype(str)
     keys = sorted(data.category.unique(), key=str.casefold)
@@ -161,7 +221,7 @@ def sc_plot_cell_composition(tables, meta, opts):
         block = {key: f"Category group {i // 12 + 1:02d}" for i, key in enumerate(chromatic)}
         default = "Category group 01" if chromatic else "Unresolved"
         data["display_block"] = [block.get(key, default) for key in data.category]
-    key_labels = {key: _wrapped(21)(display_label(key)) for key in keys}
+    key_labels = dict(zip(keys, map(_wrapped(21), hierarchy_labels(keys))))
     data["arm"] = data.species.map(_wrapped(16)) + "\n" + data.condition.astype(str)
     p = pn.ggplot(data, pn.aes("column", "fraction", fill="category"))
     if len(colors) == 2 and len(set(colors.values())) == 1:

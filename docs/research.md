@@ -1,12 +1,14 @@
 # Research decisions and reproducibility
 
-## Method comparison
+The default population estimator targets donor-standardized captured-cell distributions. Its validation includes annotation-resolution counterexamples, transcript-depth selection and clustered donor intervals for the occupancy-minus-molecular contrast. The studies below used the five-source moment estimator. [Population method and calibration](methods.md#synthetic-validation)
+
+## Five-source method comparison
 
 | Design | Research decision |
 |---|---|
 | Donor pseudobulk interaction | Use as a direct species-by-condition baseline. It estimates adjusted mean log-fold-change differences with a common gene universe. |
 | Gaussian-kernel response contrast | Use frozen control bandwidth and donor-level embeddings as a nonlinear whole-profile comparator. Its coordinates mix genes and can detect differences that lack the proposed five-source interpretation. |
-| Shared-reference moments and exact hybrids | Use this as the primary estimand. It preserves a measurable feature universe, valid hybrid covariances, and separately testable source vectors. |
+| Shared-reference moments and exact hybrids | Primary estimand in the five-source studies below. It preserves a measurable feature universe, valid hybrid covariances, and separately testable source vectors. |
 | CAMO | Run the upstream F-measure implementation on common donor-pseudobulk summaries. It scores directional concordance and discordance through DE evidence. Its permutation null differs from equality of adjusted disease responses. |
 | singIST | Run upstream pathway recapitulation on human donor pseudobulks and comparable murine effects. Its supervised human reference answers a different comparison from scDECODE's symmetric source attribution. |
 
@@ -23,8 +25,40 @@ Primary sources: [CAMO](https://doi.org/10.1073/pnas.2202584120),
 [cross-species integration benchmark](https://doi.org/10.1038/s41467-023-41855-w),
 [correlation parametrization](https://arxiv.org/abs/2012.02395),
 [simplex projection](https://arxiv.org/abs/1309.1541),
-[state alignment](https://elifesciences.org/articles/66747),
+[subtype alignment](https://elifesciences.org/articles/66747),
 and [replicate-aware abundance](https://doi.org/10.1038/s41587-021-01033-z).
+
+## Candidate extensions to cell subtype relationships and regulation
+
+The current five sources partition discordance among the measured abundances
+and within-subtype molecular summaries. Two further biological questions
+concern relationships among subtypes and the programs operating within them.
+Both require additional measurements or modeling.
+
+* **Do two cell subtypes move closer together or farther apart in disease?**
+  Bonsai infers a tree of transcriptional relationships from expression
+  profiles. One possible comparison would use the same orthologs, distance
+  scale and matched subtype labels across arms, with balanced sampling within
+  donors and subtypes. For each supported subtype pair, estimate its tree-path
+  distance in disease and control, then compare that change across species.
+  A fixed tree with only the number of cells on each branch changing would
+  measure occupancy again. Cross-sectional skin samples can support a claim
+  about transcriptional similarity; a claim about ancestry would require
+  independent lineage evidence. [Bonsai](https://www.nature.com/articles/s41587-026-03220-2)
+* **Does the same regulatory program respond in both species?** A first
+  comparison could fix a transcription factor and its supported orthologous
+  targets, score their joint activity in matched subtypes, and estimate the
+  disease response across donors in each species. A different question is
+  whether the factor's targets change. Testing such rewiring requires
+  comparable evidence for the edges themselves, such as motif or chromatin
+  support and replication across donors. The current dependence coordinates
+  are within-subtype gene correlations. [SCENIC](https://www.nature.com/articles/nmeth.4463)
+
+These are proposed analyses. The psoriasis pilot includes 38 scored orthologs
+and two independent mouse pools per arm. It provides neither a replicated
+tree comparison nor an inferred regulatory network. Before including either
+as an additive source, evaluate how much of its signal can already be
+explained by the existing mean, variability and dependence coordinates.
 
 ## What was evaluated
 
@@ -36,18 +70,18 @@ and [replicate-aware abundance](https://doi.org/10.1038/s41587-021-01033-z).
   complete balanced arms and two small covariance modules. Adjusted, paired
   and boundary designs require separate calibration.
 - Smaller cell-level simulations cover single sources, joint and cancelling
-  effects, confounding, and emerging states. At 18 donors and 280 cells per
-  donor, state-only simulations recovered the correct state contribution sign
+  effects, confounding, and emerging subtypes. At 18 donors and 280 cells per
+  donor, subtype-only simulations recovered the correct subtype contribution sign
   in all eight seeds, but variability or dependence had the largest raw norm.
-  Their squared norms have a positive sampling noise floor. State ranked
+  Their squared norms have a positive sampling noise floor. Subtype ranked
   first in 6/8 runs at 18 donors and 1,120 cells, and in 8/8 at 36 donors
   and 1,120 cells. All eight study-confounded designs were refused. Source
   ranking is an exploratory summary when estimates are near the noise floor.
-- The initial state matcher assigned too many healthy cells to residual
+- The initial subtype matcher assigned too many healthy cells to residual
   prototypes. The revised comparator-envelope and case-recurrence gate made
   zero false novelty calls under the reported synthetic designs. Sensitivity
   stayed high for clear emergence and fell for a continuum crossing the
-  envelope. A stationary rare state remains a separate test from disease
+  envelope. A stationary rare subtype remains a separate test from disease
   enrichment. These are designed simulations and their error rates depend on
   the anchor representation and detection conditions.
 - The sparse panel experiment freezes discovery, tuning, and test donor
@@ -63,8 +97,8 @@ and [replicate-aware abundance](https://doi.org/10.1038/s41587-021-01033-z).
 The measured result files are under
 [calibration](../results/calibration/interior_monte_carlo.json),
 [cell simulations](../results/simulation/cell_scenarios.json),
-[state matching](../results/simulation/state_matching.json),
-[state power](../results/simulation/state_power.json),
+[subtype matching](../results/simulation/state_matching.json),
+[subtype power](../results/simulation/state_power.json),
 [panel validation](../results/simulation/panel_validation.json), and
 [native comparators](../results/benchmarks/comparator_run.json).
 
@@ -86,9 +120,9 @@ qualified atlas cell ID within public library accession. It exported only a
 small count subset, library accessions and cell-type annotation categories.
 The Ensembl 113 registry preserves the exact ortholog IDs used in each count
 source. Thirty-eight of the mapped genes enter the molecular estimator after
-role assignment and cross-library presence checks. State assignment uses a
+role assignment and cross-library presence checks. Subtype assignment uses a
 small fixed marker set or supplied atlas labels. The analysis used unadjusted
-within-study contrasts and fixed coarse states. [Ensembl release 113](https://www.ebi.ac.uk/about/news/updates-from-data-resources/ensembl-113-released/)
+within-study contrasts and fixed coarse subtypes. [Ensembl release 113](https://www.ebi.ac.uk/about/news/updates-from-data-resources/ensembl-113-released/)
 
 Use the cohort result as an end-to-end feasibility test. It has too few
 independent biological units for the formal test or an independent reporter

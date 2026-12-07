@@ -16,6 +16,13 @@ CONDITIONS = ("Control", "Disease")
 OVERALL = "overall"
 
 
+def schema_label_orders(species, schema):
+    """Use the same palette registry for every plot derived from a fitted schema."""
+    return {"species": list(species), "condition": list(CONDITIONS),
+            "cell_type": list(schema.types),
+            "state": list(dict.fromkeys(label for _, label in schema.flat_states))}
+
+
 def _collector(comparison):
     tables = defaultdict(list)
 
@@ -41,7 +48,7 @@ def metric_coordinates(schema, owners, families):
         yield state_index, kind, state, genes, family, modules.get(owner[0]) if owner else None
 
 
-def _vector_tables(result, put, panels=(), *, include=None):
+def _vector_tables(result, put, *, include=None):
     schema = result.metric.schema
     include = {"attribution", "gene_free", "contextual_sources", "network", "interactions"} if include is None else include
     contextual = defaultdict(float)
@@ -68,8 +75,7 @@ def _vector_tables(result, put, panels=(), *, include=None):
             for name in (*SOURCES, OVERALL):
                 vector = result.delta if name == OVERALL else result.source_vectors[name]
                 put("network", cell_type=cell_type, state=state, gene=genes[0], gene_b=genes[1], module=module,
-                    estimate=float(d * vector[i]), magnitude=float(abs(d)), source=name,
-                    panel=genes[0] in panels, panel_b=genes[1] in panels)
+                    estimate=float(d * vector[i]), magnitude=float(abs(d)), source=name)
     state_support = dict(zip(schema.flat_states, schema.supported, strict=True))
     for (cell_type, state, source), estimate in contextual.items():
         supported = state_support.get((cell_type, state))
@@ -81,7 +87,7 @@ def _vector_tables(result, put, panels=(), *, include=None):
         put("contextual_sources", cell_type=cell_type, state=state, source=source, estimate=estimate, status=status)
     for (cell_type, state, source, gene, module), estimate in attribution.items():
         put("attribution", cell_type=cell_type, state=state, source=source, gene=gene, module=module,
-            estimate=estimate, lower=None, upper=None, panel=gene in panels)
+            estimate=estimate, lower=None, upper=None)
     for (cell_type, state, source), estimate in occupancy.items():
         put("gene_free", cell_type=cell_type, state=state, source=source, estimate=estimate)
     if "interactions" in include:
@@ -214,7 +220,7 @@ def _arm_tables(schema, sp, arms, summaries, put, *, include=None):
             if b is not None and "correlations" in include:
                 values = responses + ([responses[0] - responses[1]] if supported else [None])
                 for species, estimate in zip((*sp, "Difference"), values, strict=True):
-                    put("correlations", **identifiers, panel=species, estimate=estimate,
+                    put("correlations", **identifiers, panel=species, species_a=sp[0], species_b=sp[1], estimate=estimate,
                         status="supported" if supported else "unsupported", order_a=a, order_b=b)
 
 
@@ -235,7 +241,7 @@ def _composition_support(fitted, summaries, put):
                 put("support", cell_type=kind, state=state, species=species, condition=condition,
                     donors=observed, molecular_donors=None if counts is None else counts[arm],
                     cells=int(cells.sum()), minimum_donors=fitted.min_donors, status=status,
-                    details="Within-state molecular support recorded separately from observed state occupancy.")
+                    details="Within-subtype molecular support recorded separately from observed subtype occupancy.")
     _composition_rows(summaries, schema, put)
 
 
@@ -265,7 +271,7 @@ def _composition_rows(summaries, schema, put, *, include_states=True):
             state=state, level=level, fraction=float(np.mean(values)), view="group", donors=len(values))
 
 
-def fitted_plot_tables(fitted, summaries, record, comparison, *, panels=()):
+def fitted_plot_tables(fitted, summaries, record, comparison):
     """Extract named scientific coordinates from an existing in-memory fit."""
     tables, put = _collector(comparison)
     _reference_tables(record, put)
@@ -273,7 +279,7 @@ def fitted_plot_tables(fitted, summaries, record, comparison, *, panels=()):
         repr((fitted.schema, fitted.metric.owners, fitted.metric.families)).encode()
         + np.asarray(fitted.metric.weights, dtype="<f8").tobytes()
     ).hexdigest()[:8]
-    _vector_tables(fitted.primary, put, panels)
+    _vector_tables(fitted.primary, put)
     _response_tables(fitted, summaries, put)
     if summaries is not None:
         _composition_support(fitted, summaries, put)
@@ -324,40 +330,6 @@ def embedding_table(obs, features, comparison, *, statuses=None, seed=42, cap=35
     return result
 
 
-def panel_curve_table(result, comparison, *, seed=42):
-    """Precompute deterministic rank-prefix and size-matched random coverage."""
-    from .panels import evaluate_panel
-
-    rng = np.random.default_rng(seed)
-    genes = tuple(range(len(result.metric.schema.genes)))
-    if not genes:
-        return []
-    sizes = sorted({min(len(genes), n) for n in (1, 2, 4, 8, 12, 20, 30, len(genes))})
-    rows = []
-    for source, vector in {OVERALL: result.delta, **result.source_vectors}.items():
-        rank = dict.fromkeys(genes, 0.)
-        for owner, value in zip(result.metric.owners, vector, strict=True):
-            for gene in owner:
-                rank[gene] += float(value**2) / len(owner)
-        ordering = sorted(genes, key=lambda gene: (-rank[gene], gene))
-        for size in sizes:
-            coverage = evaluate_panel(result, ordering[:size]).targets[source]
-            if coverage.molecular_fraction is None:
-                continue
-            row = {"comparison": comparison, "source": source, "size": size, "threshold": .8,
-                   "ceiling": 1., "measure": "Direct molecular coverage", "stage": "Descriptive fitted comparison"}
-            rows.append({**row, "coverage": coverage.molecular_fraction, "method": "Attribution-ranked prefix"})
-            randomized = [evaluate_panel(result, rng.choice(genes, size=size, replace=False)).targets[source].molecular_fraction
-                          for _ in range(30)]
-            low, median, high = (float(x) for x in np.quantile(randomized, [.05, .5, .95]))
-            rows.append({**row, "coverage": median, "lower": low, "upper": high, "method": "Size-matched random"})
-            if source == OVERALL:
-                rows.append({**row, "measure": "Whole-contrast coverage", "threshold": None,
-                             "ceiling": coverage.direct_ceiling, "coverage": coverage.full_fraction,
-                             "method": "Attribution-ranked prefix"})
-    return rows
-
-
 def state_plot_tables(model, occupancy, observed, features, comparison, *, discovery=None):
     """Serialize held-out occupancy, anchor coordinates, and vetted matches."""
     tables, put = _collector(comparison)
@@ -370,7 +342,7 @@ def state_plot_tables(model, occupancy, observed, features, comparison, *, disco
                 status = "reciprocal match" if label in l and label in r else "unmatched"
                 put("matching", cell_type=kind, state_a=label if label in l else "Unmatched • none",
                     state_b=label if label in r else "Unmatched • none", species_a=a, species_b=b, weight=1.,
-                    status=status, weight_scale="One unit per discovered state correspondence")
+                    status=status, weight_scale="One unit per discovered subtype correspondence")
     _occupancy_tables(occupancy, put, status_by_label=model.status_by_label)
     tables["embedding"] = embedding_table(observed, features, comparison, statuses=model.status_by_label,
                                           discovery=discovery, shown=None if discovery is None else ~discovery)
@@ -378,26 +350,13 @@ def state_plot_tables(model, occupancy, observed, features, comparison, *, disco
 
 
 def _legacy_atlas(record, put, include_profiles=True):
-    names = record["schema"]["genes"]
-    tracked = (record.get("direct_panels") or {}).get("0.5", {}).get("genes") or ()
     for datum in record.get("direct_attribution", ()):
         gene = datum["gene"]
         for source, estimate in {**datum["source_energy"], OVERALL: datum["energy"]}.items():
             put("attribution", cell_type=OVERALL, state=OVERALL, source=source, gene=gene, estimate=estimate,
-                lower=None, upper=None, panel=gene in tracked, module=None)
+                lower=None, upper=None, module=None)
     if include_profiles and record.get("occupancy"):
         _occupancy_tables(record["occupancy"], put)
-    for source, row in record.get("source_panels", {}).items():
-        for gene in row.get("genes") or ():
-            put("panel_membership", source=source, gene=gene, global_=gene in tracked)
-    stability = record.get("reference_panel_stability") or {}
-    _stability(stability, put, names, "Shared references")
-
-
-def _stability(entry, put, names, basis):
-    for index, value in entry.get("selection_frequency", {}).items():
-        put("stability", gene=names[int(index)], frequency=value, basis=basis, lower=None, upper=None,
-            attempted=entry.get("attempted"), feasible=entry.get("feasible"))
 
 
 def _occupancy_tables(records, put, *, status_by_label=None):
@@ -433,12 +392,6 @@ def _occupancy_tables(records, put, *, status_by_label=None):
 
 
 def _legacy_panels(record, put):
-    names = record["genes"]
-    _stability(record.get("bootstrap_selection_stability", {}), put, names, "Donor resampling")
-    _stability(record.get("reference_selection_stability", {}), put, names, "Shared references")
-    for row in record.get("frontier_screen", ()):
-        put("panel_coverage", size=row["cardinality"], coverage=row["training_direct_coverage"], source=OVERALL,
-            method="Candidate panel", threshold=.8, ceiling=1., measure="Direct coverage", stage="Discovery")
     eligible = []
     for key, row in record.get("fixed_panel_validation", {}).items():
         measure = row.get("independent_reporter_evaluation") or {}
@@ -464,18 +417,95 @@ def _panel_pareto_rows(eligible):
         yield {**row, "pareto": not dominated}
 
 
+def _limits(row, key):
+    pair = row.get(key)
+    return (None, None) if pair is None else pair
+
+
+def _population_component_rows(put, table, rows, confidence, **context):
+    rows = [r for r in rows if r.get("component_status") != "outside_measured_depth"]
+    parents = {r.get("parent") for r in rows}
+    leaves = {r["key"] for r in rows if r["key"] != "total" and r["key"] not in parents}
+    finite = any(r.get("finite_sample_interval") is not None for r in rows)
+    for row in rows:
+        lo, hi = _limits(row, "fitted_bounds")
+        share_lo, share_hi = _limits(row, "percent_of_total_bounds")
+        finite_lo, finite_hi = _limits(row, "finite_sample_interval")
+        direct_lo, direct_hi = _limits(row, "direct_interval")
+        finite_share_lo, finite_share_hi = _limits(row, "finite_sample_percent_bounds")
+        direct_share_lo, direct_share_hi = _limits(row, "direct_percent_bounds")
+        interval_lo, interval_hi = (finite_lo, finite_hi) if finite else (direct_lo, direct_hi)
+        method = "Finite-sample" if finite else "Direct"
+        key = row["key"]
+        put(table, key=key, source=key, label=row["label"], parent=row.get("parent"),
+            is_leaf=key in leaves, leaf_count=len(leaves),
+            estimate=row.get("estimate"), fitted_low=lo, fitted_high=hi,
+            share=row.get("percent_of_total"), share_low=share_lo, share_high=share_hi,
+            confidence=confidence, interval_low=interval_lo, interval_high=interval_hi,
+            interval_method=method if interval_lo is not None and interval_hi is not None else None,
+            finite_sample_low=finite_lo, finite_sample_high=finite_hi, direct_low=direct_lo, direct_high=direct_hi,
+            finite_sample_share_low=finite_share_lo, finite_sample_share_high=finite_share_hi,
+            direct_share_low=direct_share_lo, direct_share_high=direct_share_hi, **context)
+
+
+def _population_location_rows(put, mapping, level, locations, rows):
+    """Use the additive terms recorded at this annotation level in this mapping."""
+    if not locations:
+        return
+    terms = {r["key"]: r for r in rows if r.get("component_status") != "outside_measured_depth"}
+    children = [k for k, r in terms.items() if r.get("parent") == "molecular"]
+    recorded = {k for loc in locations for k in loc["energies"]}
+    molecular = children if children and set(children) <= recorded else ["molecular"]
+    abundance = ["type", "within_type"] if level == "type" and {"type", "within_type"} <= recorded else ["occupancy"]
+    for loc in locations:
+        kind = loc["type"]
+        label = loc["label"] if level == "state" else kind
+        for key in (*abundance, *molecular):
+            term = terms.get(key)
+            if term is None:
+                continue
+            energy = loc["energies"].get(key) or {}
+            lo, hi = _limits(energy, "fitted_bounds")
+            put("population_locations", mapping=mapping, level=level, cell_type=kind,
+                state=label.removeprefix(f"{kind} / ") if level == "state" else None,
+                state_label=label, state_index=loc.get("state_index"), key=key, source=key,
+                label=term["label"], parent=term.get("parent"), estimate=energy.get("estimate"),
+                fitted_low=lo, fitted_high=hi)
+
+
+def _population_bundle(record):
+    from .population_decomposition import build_population_decomposition
+
+    summary = record.get("decomposition") or build_population_decomposition(record)
+    species = list(dict.fromkeys(a[0] for a in record.get("arm_order", ())))
+    comparison = record.get("comparison") or " vs ".join(species) or "Population fit"
+    confidence = summary.get("confidence")
+    tables, put = _collector(comparison)
+    _population_component_rows(put, "population_components", summary["rows"], confidence)
+    for mapping, detail in summary.get("by_mapping", {}).items():
+        for resolution, field in (("common", "rows"), ("fine", "fine_rows")):
+            _population_component_rows(put, "population_mapping_components", detail.get(field, []), confidence,
+                                       mapping=mapping, resolution=resolution)
+        for level in ("type", "state"):
+            _population_location_rows(put, mapping, level, detail.get(f"by_{level}", []),
+                                      detail.get("rows", summary["rows"]))
+    return {"schema_version": SCHEMA_VERSION, "metadata": {"comparisons": {comparison: {"species": species}}},
+            "tables": dict(tables)}
+
+
 def adapt_saved_result(record, path):
     """Read older JSON without guessing measurements that were never saved."""
     if not isinstance(record, dict):
         return None
+    if record.get("method") == "labelled_population_hellinger":
+        return _population_bundle(record)
     if {"species_order", "schema", "references"} <= record.keys():
-        comparison = ("Psoriasis atlas feasibility" if path.name == "atlas_feasibility.json"
-                      else record.get("comparison", " vs ".join(record["species_order"])))
+        default_comparison = ("Psoriasis atlas feasibility" if path.name == "atlas_feasibility.json"
+                              else " vs ".join(record["species_order"]))
+        comparison = record.get("comparison", default_comparison)
         tables, put = _collector(comparison)
         _reference_tables(record, put)
         _legacy_atlas(record, put)
-        tables["panel_membership"] = [{**{k: v for k, v in row.items() if k != "global_"}, "global": row["global_"]}
-                                      for row in tables["panel_membership"]]
         states = {(kind, state): i for i, (kind, state) in enumerate(
             (kind, state) for kind, labels in zip(record["schema"]["types"], record["schema"]["states"])
             for state in labels

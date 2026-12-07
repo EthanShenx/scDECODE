@@ -5,7 +5,7 @@ path. Fitted profiles contain arm estimates; passing AnnDataResult also shows
 saved donor observations in baseline calibration. Pass donors= with stepwise
 profiles to include the corresponding original donor observations. Each Python function returns a Matplotlib Figure. Set output to a PDF,
 SVG, or PNG filename to save it as well. The optional R backend writes the
-named file and returns its Path. Common options include cell_type, state,
+named file and returns its Path. Common options include cell_type, subtype,
 source, gene, module, comparison, width, height, dpi, title, and palette.
 """
 
@@ -127,8 +127,13 @@ def _analysis_tables(result, spec, uncertainty, donors):
 
 
 def _fit_metadata(species, schema):
-    return {"label_orders": {"species": list(species), "condition": list(data.CONDITIONS),
-                             "cell_type": list(schema.types)}}
+    return {"label_orders": data.schema_label_orders(species, schema)}
+
+
+def _input_table(spec, columns):
+    if {"key", "label", "fitted_low", "fitted_high"} <= set(columns):
+        return "population_locations" if {"mapping", "level", "cell_type"} <= set(columns) else "population_components"
+    return spec.table
 
 
 def _bundle(result, spec, uncertainty, donors=None):
@@ -160,19 +165,26 @@ def _bundle(result, spec, uncertainty, donors=None):
     metadata = {}
     if isinstance(result, pd.DataFrame):
         metadata = {"label_orders": result.attrs.get("label_orders", {})}
-        result = {spec.table: result}
+        result = {_input_table(spec, result.columns): result}
     elif isinstance(result, (list, tuple)):
-        result = {spec.table: list(result)}
+        columns = result[0] if result and isinstance(result[0], Mapping) else ()
+        result = {_input_table(spec, columns): list(result)}
     else:
+        from .downstream import GeneAttribution
+        if isinstance(result, GeneAttribution):
+            metadata = _fit_metadata((), result.decomposition.metric.schema)
         result = getattr(result, "plot_tables", result)
     if isinstance(result, Mapping):
         if uncertainty is not None or donors is not None:
             raise ValueError("Pass a calculation result when supplying separate uncertainty or donor observations.")
+        if result.get("scale") == "squared_hellinger" and "rows" in result:
+            result = {"method": "labelled_population_hellinger", "decomposition": result}
         if "schema_version" in result:
             return viz._validate_bundle(result, "in-memory plotting bundle")
         if spec is _CALIBRATION and "results" in result:
             result = {"calibration": data.calibration_rows(result)}
-        if {"species_order", "schema", "references"} <= result.keys() or "fixed_panel_validation" in result:
+        if (result.get("method") == "labelled_population_hellinger" or
+                {"species_order", "schema", "references"} <= result.keys() or "fixed_panel_validation" in result):
             adapted = data.adapt_saved_result(result, Path("fit.json"))
             if adapted is not None:
                 return adapted
@@ -189,7 +201,7 @@ def _figure(
     width=None, height=None, base_size=11, dpi=300, timeout=300, top_genes=20,
     title=None, subtitle=None, caption=None, x_label=None, y_label=None, view=None, statistic=None,
     palette=None, categorical_palette=None, diverging_palette=None, sequential_palette=None,
-    cell_type=(), state=(), source=(), gene=(), module=(), comparison=(),
+    cell_type=(), subtype=(), state=(), source=(), gene=(), module=(), comparison=(), mapping=(), resolution=None,
 ):
     spec = _CALIBRATION if name == "null-calibration" else viz.PLOTS[name]
     backend = viz._backend_name(backend, rscript)
@@ -198,25 +210,25 @@ def _figure(
         raise ValueError("Set output to a PDF, SVG, or PNG filename for the R backend.")
     if path is not None and path.suffix.lower() not in {".pdf", ".svg", ".png"}:
         raise ValueError("output requires a PDF, SVG, or PNG filename.")
-    default = (spec.width, spec.height)
-    if backend == "python":
-        default = viz._PYTHON_PLOT_SIZES.get(name, default)
-    width = default[0] if width is None else width
-    height = default[1] if height is None else height
-    if not (1 <= width <= 40 and 1 <= height <= 40 and 40 <= dpi <= 2400 and 5 <= base_size <= 40):
+    if not (1 <= (width if width is not None else 7) <= 40 and 1 <= (height if height is not None else 5) <= 40
+            and 40 <= dpi <= 2400 and 5 <= base_size <= 40):
         raise ValueError("Invalid figure dimensions, DPI, or font size.")
     if top_genes < 1 or timeout <= 0:
         raise ValueError("top_genes and timeout must be positive.")
     if view is not None and view not in viz.PLOT_VIEWS:
         raise ValueError(f"Unknown plot view {view!r}. Choose from {', '.join(viz.PLOT_VIEWS)}.")
-    opts = dict(width=width, height=height, dpi=dpi, base_size=base_size, title=title, subtitle=subtitle,
-                caption=caption, x_label=x_label, y_label=y_label, view=view, statistic=statistic,
-                top_genes=top_genes, palette=palette, categorical_palette=categorical_palette,
-                diverging_palette=diverging_palette, sequential_palette=sequential_palette)
     bundle = _bundle(result, spec, uncertainty, donors)
-    if spec.table not in bundle["tables"]:
+    filters = viz._plot_filters(cell_type, state, source, gene, module, comparison, subtype=subtype, mapping=mapping)
+    renderer = name
+    if name != "null-calibration":
+        variants = viz._plot_variants(name, bundle["tables"], filters, view, resolution)
+        if len(variants) != 1:
+            raise viz.VisualizationError("This selection includes both population and moment fits. "
+                                         "Select a comparison or pass a single fit.")
+        renderer, spec = variants[0]
+    if spec.table not in bundle["tables"] and name != "top-discordance-genes":
         prerequisites = {
-            "embedding": "coordinates from compute_cell_state_embedding()",
+            "embedding": "coordinates from compute_cell_subtype_embedding() (compute_cell_state_embedding() in older code)",
             "composition": "captured fractions from summarize_cell_type_composition()",
             "reconstruction": "independent reporter coordinates from evaluate_heldout_reporter_reconstruction()",
             "panel_pareto": "panel coverage and held-out reporter reconstruction evaluations",
@@ -224,9 +236,14 @@ def _figure(
         }
         requirement = prerequisites.get(spec.table, f"the {spec.table!r} plotting table")
         raise viz.VisualizationError(f"{name} requires {requirement}.")
-    filters = viz._plot_filters(cell_type, state, source, gene, module, comparison)
-    selected = viz._selected_tables(bundle["tables"], name, spec, filters)
-    job = {"name": name, "category": spec.category, "opts": opts, "data": selected}
+    selected = viz._selected_tables(bundle["tables"], renderer, spec, filters, view, resolution)
+    default = viz._figure_size(renderer, spec, backend, selected)
+    opts = dict(width=default[0] if width is None else width, height=default[1] if height is None else height,
+                dpi=dpi, base_size=base_size, title=title, subtitle=subtitle, caption=caption,
+                x_label=x_label, y_label=y_label, view=view, statistic=statistic, top_genes=top_genes,
+                palette=palette, categorical_palette=categorical_palette,
+                diverging_palette=diverging_palette, sequential_palette=sequential_palette)
+    job = {"name": name, "renderer": renderer, "category": spec.category, "opts": opts, "data": selected}
     levels = viz._color_levels(bundle)
     if backend == "python":
         import matplotlib as mpl
@@ -265,22 +282,42 @@ def plot_disease_response_concordance(responses, **options):
 
 
 def plot_baseline_calibration(profiles, *, donors=None, **options):
-    """Show original and shared-reference profiles. Supply donor state profiles to overlay observations."""
+    """Show original and shared-reference profiles. Supply donor subtype profiles to overlay observations."""
     return _figure(profiles, "baseline-calibration", donors=donors, **options)
 
 
+def plot_population_decomposition(result, **options):
+    """Show fitted Hellinger contributions and available donor intervals at the reported resolution.
+
+    Supply a population fit dictionary or its saved JSON. Count fits show the
+    mean, within-gene variability and joint dependence components of expression.
+    Historical fits display the transcript-depth components recorded in the file.
+    Width and height are in inches. An optional output path saves the returned figure.
+    """
+    return _figure(result, "population-decomposition", **options)
+
+
+population_decomposition = plot_population_decomposition
+
+
 def plot_source_contribution_waterfall(discordance, *, uncertainty=None, **options):
-    """Accumulate the five signed source contributions to total discordance."""
+    """Accumulate identified source contributions; show fitted component bounds for partial population fits.
+
+    Use view="share" for percentages on population fits. Moment fits display signed contributions.
+    """
     return _figure(discordance, "source-waterfall", uncertainty=uncertainty, **options)
 
 
 def plot_source_contribution_forest(discordance, *, uncertainty=None, **options):
-    """Compare signed contributions, adding source intervals when available."""
+    """Show source estimates and their uncertainty. Population fits also support view="share"."""
     return _figure(discordance, "source-forest", uncertainty=uncertainty, **options)
 
 
 def plot_cell_type_source_heatmap(discordance, **options):
-    """Show how each cell type contributes to each source of discordance."""
+    """Show each cell type’s contributions. On population fits, view="subtype" displays aligned states.
+
+    Use mapping= to select correspondences. Heatmap values are fitted energies on the fit's scale.
+    """
     return _figure(discordance, "cell-type-source-heatmap", **options)
 
 
@@ -294,15 +331,16 @@ def plot_higher_order_source_interactions(discordance, *, statistic=None, **opti
     return _figure(discordance, "source-higher-order-interactions", statistic=statistic, **options)
 
 
-def plot_cell_state_embedding(embedding, **options):
-    """Display cell states in previously computed shared embedding coordinates."""
+def plot_cell_subtype_embedding(embedding, **options):
+    """Display cell types and subtypes on shared embedding coordinates."""
     return _figure(embedding, "cell-state-embedding", **options)
 
+plot_cell_state_embedding = plot_cell_subtype_embedding
 
 def plot_cell_type_composition(composition, *, view=None, **options):
     """Show captured cell-type proportions by group or biological donor."""
-    if view not in (None, "group", "donor", "type"):
-        raise ValueError("For cell-type composition choose view='group' or view='donor'.")
+    if view not in (None, "group", "donor", "type", "subtype"):
+        raise ValueError("For cell type composition choose group, donor, type, or subtype.")
     return _figure(composition, "cell-composition", view=view, **options)
 
 
@@ -311,9 +349,13 @@ def plot_source_gene_heatmap(attribution, **options):
     return _figure(attribution, "source-gene-heatmap", **options)
 
 
-def plot_top_discordance_genes(attribution, **options):
-    """Show the genes with the largest contributions to discordance."""
-    return _figure(attribution, "top-discordance-genes", **options)
+def plot_top_discordance_genes(responses, **options):
+    """Rank gene–subtype pairs by the absolute gap between species' disease responses.
+
+    Mean expression is the default. Set source="variability" for log standard
+    deviation. The figure requires both species' fitted within-subtype changes.
+    """
+    return _figure(responses, "top-discordance-genes", **options)
 
 
 def plot_gene_dependence_network(attribution, **options):
@@ -322,7 +364,7 @@ def plot_gene_dependence_network(attribution, **options):
 
 
 def plot_correlation_response_heatmap(responses, **options):
-    """Compare within-state gene correlation changes and their species difference."""
+    """Compare within-subtype gene correlation changes and their species difference."""
     return _figure(responses, "correlation-response-heatmap", **options)
 
 

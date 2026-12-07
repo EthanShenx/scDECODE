@@ -80,9 +80,18 @@ def _ortholog_columns(orthologs, names, roles, species):
     )
 
 
+def _subtype_column(adata, state_column):
+    if state_column == "state" and "state" not in adata.obs and "subtype" in adata.obs:
+        return "subtype"
+    return state_column
+
+
 def _analysis_obs(adata, species, covariates, state_column, learn_states):
     required = ["donor_id", "condition", "cell_type", *covariates]
     if not learn_states:
+        state_column = _subtype_column(adata, state_column)
+        if state_column in required:
+            raise ValueError("The subtype column must be distinct from the other analysis labels and covariates")
         required.append(state_column)
     absent = set(required).difference(adata.obs.columns)
     if absent:
@@ -314,7 +323,7 @@ def prepare_cross_species_inputs(first, second=None, orthologs=None, **analysis)
     """Align one-to-one orthologs and apply reserved-depth QC without fitting a model.
 
     Supply a fit configuration path, or two AnnData objects and an ortholog registry
-    with the same analysis keywords as run_anndata. Keyword options override the
+    with the same analysis keywords as run_moment_anndata. Keyword options override the
     configuration's analysis settings. Retained counts can be streamed by later steps.
     """
     if isinstance(first, (Path, str)):
@@ -323,6 +332,8 @@ def prepare_cross_species_inputs(first, second=None, orthologs=None, **analysis)
         if second is not None or orthologs is not None:
             raise ValueError("Pass either a configuration path or two AnnData objects and orthologs")
         config = _load_fit_config(Path(first))
+        if config.method == "population":
+            raise ValueError("Use run_population_anndata or scdecode fit for a population configuration")
         options = {**config.analysis, **analysis}
         with _fit_inputs(config) as (datasets, registry):
             return _prepare_cross_species_inputs(
@@ -377,7 +388,7 @@ def _prepare_cross_species_inputs(
     for i, (adata, (gene_idx, norm_idx, anchor_idx), name) in enumerate(zip(datasets, columns, species, strict=True)):
         matrix = _matrix(adata, layer)
         # Users can choose the learned-state branch on inputs without fixed annotations.
-        missing_state = state_column not in adata.obs and bool(anchors)
+        missing_state = _subtype_column(adata, state_column) not in adata.obs and bool(anchors)
         obs = _analysis_obs(adata, name, fields, state_column, learn_states or missing_state)
         keep = _positive_depth_rows(matrix, norm_idx, chunk_size)
         if not keep.any():
@@ -509,7 +520,22 @@ def summarize_donor_state_profiles(
     )
 
 
-def run_anndata(
+def run_anndata(first: AnnData, second: AnnData, orthologs: pd.DataFrame, *,
+                method: str = "population", **analysis):
+    """Fit the donor-standardized population comparison to two annotated count datasets.
+
+    Population options are documented in run_population_anndata. Select
+    method="moment" for the five-source analysis and its AnnDataResult.
+    """
+    if method == "population":
+        from .population_inputs import run_population_anndata
+        return run_population_anndata(first, second, orthologs, **analysis)
+    if method == "moment":
+        return run_moment_anndata(first, second, orthologs, **analysis)
+    raise ValueError("Choose 'population' or 'moment' as the fit method")
+
+
+def run_moment_anndata(
     first: AnnData,
     second: AnnData,
     orthologs: pd.DataFrame,

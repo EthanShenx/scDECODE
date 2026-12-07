@@ -83,7 +83,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("results/benchmarks"))
     parser.add_argument("--r-library", type=Path)
-    parser.add_argument("--rscript", type=Path, default=Path("/usr/local/bin/Rscript"))
+    parser.add_argument("--rscript", help="Rscript executable (defaults to SCDECODE_RSCRIPT or PATH)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--donors-per-arm", type=int, default=15)
     parser.add_argument("--permutations", type=int, default=19)

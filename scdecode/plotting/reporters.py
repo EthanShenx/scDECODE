@@ -85,7 +85,7 @@ def sc_plot_observed_reconstructed(tables, meta, opts):
     if opts.get("view") != "all-sources" and data.source.eq("overall").any():
         data = data.loc[data.source == "overall"].copy()
     data["source"] = _translated(data.source, _SOURCE)
-    data["panel"] = _translated(data.panel, _PANEL)
+    data["panel"] = _translated(data.panel, {**_PANEL, "selected panel": "Gene panel"})
     data["improvement"] = data.get("improvement", np.nan)
     groups = ["comparison", "panel", "source"]
     notes = data.loc[_finite(data.improvement), [*groups, "improvement"]].drop_duplicates()
@@ -97,7 +97,7 @@ def sc_plot_observed_reconstructed(tables, meta, opts):
     labeled = data.label.notna()
     data.loc[labeled, "panel"] += "\n" + data.loc[labeled, "label"]
     baseline = data.loc[_finite(data.baseline)]
-    series = ["Selected panel", "Design baseline"]
+    series = ["Gene-panel prediction", "Design baseline"]
     curves = data.assign(series=series[0], predicted=data.reconstructed)
     present = series[:1] if baseline.empty else series
     if not baseline.empty:

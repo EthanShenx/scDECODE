@@ -12,7 +12,8 @@ import pandas as pd
 from scdecode.cli import write_json
 from scdecode.core import Schema, SOURCES, correlation_to_gft, decompose, difference, gft_to_correlation, reference
 from scdecode.estimate import fit, resample_donors, UnsupportedDesign
-from scdecode.panels import direct_attribution, evaluate_panel, panel_stability, solve_panel
+from experiments.panel_selection import panel_stability, solve_panel
+from scdecode.panels import direct_attribution, evaluate_panel
 from scdecode.reporters import evaluate_reporter_panel, split_aliquots
 from scdecode.simulate import SCENARIOS, simulate_cells, null_benchmark
 from scdecode.states import fit_state_dictionary, state_occupancy

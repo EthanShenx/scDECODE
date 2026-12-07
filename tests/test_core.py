@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
+import scdecode.core as core
 from scdecode.core import (
     SOURCES,
     Metric,
@@ -68,6 +69,19 @@ def test_gft_roundtrip_and_indefinite_scalar_fisher_transport():
     assert_allclose(np.diag(covariance), [1, 4, 9])
     assert_allclose(correlation_to_gft(correlation), transported, atol=1e-9)
     assert_allclose(gft_to_correlation([np.arctanh(0.3)]), [[1, 0.3], [0.3, 1]])
+
+
+@pytest.mark.skipif(core._gft_to_correlation_rust is None, reason="Optional Rust extension is unavailable")
+def test_rust_gft_matches_python_bits():
+    random = np.random.default_rng(42)
+    coordinates = [np.empty(0), np.array([-0.0]), np.array([0.0, -0.0, 0.0])]
+    coordinates += [random.normal(0, 0.2, n * (n - 1) // 2) for n in (3, 8, 32)]
+    for values in coordinates:
+        original = core._gft_to_correlation_python(values)
+        native = core._gft_to_correlation_rust(values)
+        assert native.shape == original.shape and native.dtype == original.dtype
+        assert native.tobytes() == original.tobytes()
+        assert native.flags.writeable
 
 
 def test_every_hybrid_matches_admissible_moments_and_shapley(case):

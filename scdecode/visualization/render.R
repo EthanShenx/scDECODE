@@ -8,7 +8,7 @@ if (length(missing)) {
        ". See docs/visualization.md for dependency installation.", call. = FALSE)
 }
 suppressPackageStartupMessages(library(ggplot2))
-for (file in c("theme", "overall", "cells", "genes", "panels", "robustness")) {
+for (file in c("theme", "hierarchy", "overall", "population", "cells", "genes", "panels", "robustness")) {
   sys.source(file.path(location, paste0(file, ".R")), envir = globalenv())
 }
 
@@ -27,7 +27,8 @@ render_job <- function(job, meta) {
   dir.create(dirname(destination[1]), recursive = TRUE, showWarnings = FALSE)
   temporary <- file.path(dirname(destination), paste0(".", basename(destination), ".", Sys.getpid()))
   on.exit(unlink(temporary), add = TRUE)
-  fn <- paste0("sc_plot_", gsub("-", "_", job$name, fixed = TRUE))
+  renderer <- if (is.null(job$renderer)) job$name else job$renderer
+  fn <- paste0("sc_plot_", gsub("-", "_", renderer, fixed = TRUE))
   if (!exists(fn, mode = "function")) stop("The R renderer has no function for ", job$name)
   graphic <- get(fn, mode = "function")(lapply(job$data, convert), meta, opts)
   for (i in seq_along(destination)) {
@@ -88,12 +89,12 @@ make_gallery <- function(path, jobs, failed, skipped, meta) {
   link <- function(path, label) sprintf('<a href="%s">%s</a>', esc(path), esc(label))
   sections <- c(overall = "Disease response", decomposition = "Source decomposition",
                 landscape = "Cellular landscape", attribution = "Gene attribution",
-                panels = "Minimal gene panels", robustness = "Statistical robustness")
+                panels = "Gene-set evaluation", robustness = "Statistical robustness")
   states <- lapply(unique(vapply(jobs, function(job) job$category, "")), function(category) {
     selected <- Filter(function(job) job$category == category && is.null(failed[[job$name]]), jobs)
     if (!length(selected)) return(NULL)
     cards <- lapply(selected, function(job) {
-      label <- tools::toTitleCase(gsub("-", " ", job$name, fixed = TRUE))
+      label <- if (job$name == "cell-state-embedding") "Cell subtype embedding" else tools::toTitleCase(gsub("-", " ", job$name, fixed = TRUE))
       files <- unlist(job$outputs, use.names = TRUE)
       local <- paste0(category, "/", basename(files))
       format <- intersect(c("svg", "png"), names(files))

@@ -3,14 +3,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from experiments.panel_selection import panel_frontier, panel_stability, solve_panel
 from scdecode.panels import (
     direct_attribution,
     evaluate_panel,
     evaluate_reporter_contrast,
-    panel_frontier,
-    panel_stability,
     reconstruct_reporters,
-    solve_panel,
 )
 
 

@@ -3,7 +3,7 @@
 \alias{correlation-response-heatmap}
 \title{Correlation responses}
 \description{
-Compare within-state changes in pairwise gene correlations across species.
+Compare within-subtype changes in pairwise gene correlations across species.
 }
 \details{
 A species panel shows the disease correlation minus the control correlation

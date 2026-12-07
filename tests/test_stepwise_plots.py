@@ -4,6 +4,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
+from matplotlib.text import Text
 import numpy as np
 import pandas as pd
 import pytest
@@ -42,6 +43,43 @@ def test_named_plot_draws_without_files_and_saves_without_gallery(tmp_path, monk
     assert Path("source.svg").read_text().count("<text") > 0
     assert [p.name for p in tmp_path.iterdir()] == ["source.svg"]
     plt.close(figure)
+
+
+def test_molecular_plots_identify_species_direction_and_single_subtype():
+    common = {"comparison": "Trial", "cell_type": "immune", "state": "immune", "gene": "G1",
+              "component": "variability", "scale": "Log standard deviation"}
+    responses = pd.DataFrame([{**common, "species_a": "human", "species_b": "mouse",
+                               "response_a": -1.5, "response_b": 2.0}])
+    profiles = pd.DataFrame([{**common, "species": species, "condition": condition, "profile": "original",
+                              "estimate": estimate}
+                             for species, disease in [("human", .5), ("mouse", 4.)]
+                             for condition, estimate in [("Control", 2.), ("Disease", disease)]])
+    concordance = pl.plot_disease_response_concordance({"responses": responses}, source="variability")
+    calibration = pl.plot_baseline_calibration({"profiles": profiles}, source="variability")
+    try:
+        for figure, expected in [(concordance, ("human down, mouse up", "Both up")),
+                                 (calibration, ("human -1.5", "mouse +2"))]:
+            figure.canvas.draw()
+            labels = " ".join(text.get_text() for text in figure.findobj(Text))
+            assert all(s in labels for s in (*expected, "Cell type = immune", "Subtype = immune"))
+    finally:
+        plt.close(concordance)
+        plt.close(calibration)
+
+
+def test_legacy_correlation_difference_uses_saved_species_order():
+    row = {"comparison": "Trial", "cell_type": "T cell", "state": "T cell", "module": "M",
+           "gene": "A", "gene_b": "B", "order_a": 0, "order_b": 1, "status": "supported"}
+    tables = {"correlations": [{**row, "estimate": value, "panel": panel}
+                               for panel, value in [("mouse", .1), ("human", .3), ("Difference", .2)]],
+              "responses": [{**row, "species_a": "human", "species_b": "mouse"}]}
+    filters = viz._plot_filters((), (), (), (), (), ())
+    name = "correlation-response-heatmap"
+    rows = viz._selected_tables(tables, name, viz.PLOTS[name], filters)["correlations"]
+    assert {(r["species_a"], r["species_b"]) for r in rows} == {("human", "mouse")}
+    assert all("species_a" not in r for r in tables["correlations"])
+    tables["responses"] = []
+    assert viz._selected_tables(tables, name, viz.PLOTS[name], filters)["correlations"] == tables["correlations"]
 
 
 def test_reference_selection_and_balanced_intervals(fitted_units):
@@ -116,6 +154,7 @@ def test_stepwise_baseline_donor_overlay_matches_saved_fit(fitted_units, tmp_pat
 
 def test_every_registered_figure_has_a_named_function(monkeypatch):
     catalog = {
+        "population-decomposition": pl.plot_population_decomposition,
         "disease-response-concordance": pl.plot_disease_response_concordance,
         "baseline-calibration": pl.plot_baseline_calibration,
         "source-waterfall": pl.plot_source_contribution_waterfall,

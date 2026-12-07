@@ -23,6 +23,9 @@ class _Colorbar:
 
 def draw_with_colorbars(plot, opts):
     """Draw the plot and reserve a right-hand gutter for each continuous scale."""
+    from matplotlib.figure import Figure
+    if isinstance(plot, Figure):
+        return plot
     scales = [scale for scale in plot.scales if getattr(scale, "scdecode_colorbar", False)]
     if not scales:
         return plot.draw(show=False)
