@@ -323,6 +323,63 @@ def _locations(mapping):
     return types, states
 
 
+def _type_change_interval(mapping, kind, species_index):
+    """Project the simultaneous donor response bands to the common target."""
+    inference = mapping.get("inference") or {}
+    order = inference.get("type_order", [])
+    bands = inference.get("response_bands", [])
+    strata = mapping.get("strata", [])
+    if kind not in order or not bands or len(bands) != len(strata):
+        return None
+    if any("species_response" not in band for band in bands):
+        return None
+    index = order.index(kind)
+    weights = [s["weight"] for s in strata]
+    responses = [band["species_response"][species_index]["type"] for band in bands]
+    return [
+        float(100 * np.dot(weights, [response[endpoint][index] for response in responses]))
+        for endpoint in ("lower", "upper")
+    ]
+
+
+def _cell_type_response(report):
+    """Signed changes in each species' donor-standardized captured cell fractions."""
+    mappings = report.get("mappings", {})
+    arms = report.get("arm_order", [])
+    if not mappings or len(arms) != 4:
+        return []
+    first = next(iter(mappings.values()))
+    strata = first.get("strata", [])
+    if not strata or "types" not in first or any("arm_state_mass" not in s for s in strata):
+        return []
+    labels = np.asarray(first["types"])
+    kinds = list(dict.fromkeys(first["types"]))
+    if report.get("native_states"):
+        registered = [{state[0] for state in states} for states in report["native_states"]]
+        kinds = [kind for kind in kinds if all(kind in species_types for species_types in registered)]
+
+    # All valid mappings preserve each parent type's total mass, including private
+    # columns. Their simultaneous donor bounds may differ, so take the envelope.
+    arm_percent = 100 * np.einsum("k,kas->as", [s["weight"] for s in strata],
+                                  [s["arm_state_mass"] for s in strata])
+    rows = []
+    for kind in kinds:
+        totals = arm_percent[:, labels == kind].sum(axis=1)
+        for i, (species, _) in enumerate(arms[::2]):
+            control, disease = totals.reshape(2, 2)[i]
+            rows.append({
+                "cell_type": kind,
+                "species": species,
+                "control_percent": float(control),
+                "disease_percent": float(disease),
+                "change_pp": float(disease - control),
+                "finite_sample_interval_pp": _union([
+                    _type_change_interval(mapping, kind, i) for mapping in mappings.values()
+                ]),
+            })
+    return rows
+
+
 def build_population_decomposition(report):
     """Summarize fitted contributions and distinct donor regions on their original H² scale."""
     maps = report.get("mappings", {})
@@ -463,6 +520,7 @@ def build_population_decomposition(report):
         "confidence": confidence,
         "direct_coverage": direct.get("coverage"),
         "rows": summary_rows,
+        "cell_type_response": _cell_type_response(report),
         "by_mapping": grouped,
         "identities": {p: list(cs) for p, cs in _hierarchy(keys).items() if set(cs) <= keys},
         "percent_denominator": "Total energy in the same mapping and uncertainty region. Shares are withheld when a compatible total can be zero or mapping-specific bounds are unavailable.",

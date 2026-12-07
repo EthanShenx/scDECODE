@@ -57,7 +57,7 @@ and `SCDECODE_R_SOURCE_CACHE` lets subsequent runs reuse verified archives.
 Source builds on Linux and macOS need a C/C++ toolchain, `pkg-config`,
 and development libraries for Fontconfig, FreeType, HarfBuzz, FriBidi,
 PNG, TIFF, JPEG, WebP, and ICU. On macOS, use build libraries that match
-the system R architecture. [Ubuntu CI setup](https://github.com/EthanShenx/scDECODE/blob/main/.github/workflows/ci.yml)
+the system R architecture. [Ubuntu CI setup](../.github/workflows/ci.yml)
 
 Select the R renderer with `scdecode plot --backend r`. It uses `Rscript` on
 `PATH`. Set `SCDECODE_RSCRIPT` if you use a

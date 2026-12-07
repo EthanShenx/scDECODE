@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 from scipy.optimize import linprog
 
+from scdecode.correspondence import StateMapping, identity_state_mapping
 from scdecode.population import DonorPopulation, compare_donor_populations
 from scdecode.population_decomposition import _percentages, build_population_decomposition
 
@@ -64,6 +65,7 @@ def test_zero_total_and_legacy_compact_or_absent_donor_intervals():
     compact = build_population_decomposition(
         {"mapping_bounds": yes["bounds"], "simultaneous_intervals": zero["bounds"]}
     )
+    assert compact["cell_type_response"] == []
     assert compact["by_mapping"] == {} and not _key(compact["rows"])["occupancy"]["percent_of_total_bounds"]
     assert _key(compact["rows"])["occupancy"]["finite_sample_interval"] == [0, 0.3]
 
@@ -285,3 +287,75 @@ def test_count_fit_reports_biological_partition_and_keeps_depth_diagnostic():
     old = _key(decomposition["transcript_resolution_rows"])
     assert "molecular_second_order" not in rows and "molecular_second_order" in old
     assert old["total"]["estimate"] == rows["total"]["estimate"]
+
+
+@pytest.mark.parametrize("confidence", [None, 0.95])
+def test_cell_type_response_in_percentage_points_includes_private_states_and_target_weights(confidence):
+    # Rows represent young control, young disease, old control and old disease.
+    # Column 2 is a species-specific epithelial state in the annotation mapping.
+    arm_masses = {
+        "human": [[0.15, 0.05, 0.80], [0.25, 0.15, 0.60], [0.30, 0.10, 0.60], [0.40, 0.40, 0.20]],
+        "mouse": [[0.35, 0.15, 0.50], [0.20, 0.10, 0.70], [0.50, 0.10, 0.40], [0.10, 0.10, 0.80]],
+    }
+    n = 40
+    obs = pd.DataFrame({
+        "donor_id": np.arange(4 * n),
+        "age": np.repeat(["young", "old"], 2 * n),
+        "condition": np.tile(np.repeat([0, 1], n), 2),
+    })
+    pops = []
+    for species, masses in arm_masses.items():
+        labels = (("Epithelial", "basal"), ("Epithelial", species + " only"), ("Immune", "myeloid"))
+        joint = np.repeat(masses, n, axis=0)[:, :, None]
+        pops.append(DonorPopulation(species, obs, labels, joint))
+    pooled = np.array([[1, 0], [1, 0], [0, 1]])
+    maps = [
+        identity_state_mapping(pops[0].states, pops[1].states),
+        StateMapping("pooled", pooled, pooled, ("Epithelial", "Immune")),
+    ]
+    report = compare_donor_populations(
+        *pops, mappings=maps, confidence=confidence, split_repeats=0, covariates=("age",),
+        target=[{"age": "young", "weight": 0.25}, {"age": "old", "weight": 0.75}],
+    )
+    output = report["decomposition"]["cell_type_response"]
+    rows = {(row["species"], row["cell_type"]): row for row in output}
+    expected = {
+        ("human", "Epithelial"): (35, 70, 35),
+        ("human", "Immune"): (65, 30, -35),
+        ("mouse", "Epithelial"): (57.5, 22.5, -35),
+        ("mouse", "Immune"): (42.5, 77.5, 35),
+    }
+    assert len(output) == len(rows) == len(expected)
+    for key, values in expected.items():
+        assert tuple(rows[key][f] for f in ("control_percent", "disease_percent", "change_pp")) == pytest.approx(values)
+    if confidence is None:
+        assert all(row["finite_sample_interval_pp"] is None for row in rows.values())
+        return
+
+    # Read the estimator's bands by biological label. Permute their stored
+    # coordinate order for one mapping before rebuilding the report.
+    intervals = {key: [] for key in expected}
+    for name, mapping in report["mappings"].items():
+        inference = mapping["inference"]
+        types = inference["type_order"]
+        weights = [stratum["weight"] for stratum in mapping["strata"]]
+        for key in intervals:
+            species, cell_type = key
+            side = list(arm_masses).index(species)
+            limits = [band["species_response"][side]["type"] for band in inference["response_bands"]]
+            intervals[key].append([
+                100 * np.dot(weights, [band[end][types.index(cell_type)] for band in limits])
+                for end in ("lower", "upper")
+            ])
+        if name == "annotated":
+            inference["type_order"] = types[::-1]
+            for band in inference["response_bands"]:
+                for side in band["species_response"]:
+                    side["type"] = {end: values[::-1] for end, values in side["type"].items()}
+    report["mappings"] = dict(reversed(report["mappings"].items()))
+    rebuilt = build_population_decomposition(report)["cell_type_response"]
+    assert len(rebuilt) == len(expected)
+    for row in rebuilt:
+        key = row["species"], row["cell_type"]
+        lower, upper = np.asarray(intervals[key]).T
+        assert row["finite_sample_interval_pp"] == pytest.approx([min(lower), max(upper)])

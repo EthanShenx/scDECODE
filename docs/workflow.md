@@ -27,7 +27,18 @@ result = run_anndata(
 
 components = pd.DataFrame(result["decomposition"]["rows"])
 print(components[["label", "fitted_bounds", "percent_of_total_bounds", "finite_sample_interval"]])
+
+abundance = pd.DataFrame(result["decomposition"]["cell_type_response"])
+print(abundance)
 ```
+
+For each shared cell type, `control_percent` and `disease_percent` give its share of
+captured cells after averaging donors at the declared covariate target. The signed
+`change_pp` is disease minus control in percentage points. These changes describe
+relative composition within each species. The five H² contributions quantify the
+magnitude of the discrepancy between species. When donor inference is available,
+`finite_sample_interval_pp` gives a simultaneous interval for the signed change.
+An interval extending below and above zero allows either direction.
 
 Supply a raw integer UMI matrix in `.X` or set `layer`. Every estimation cell must carry an independent-unit `donor_id`, binary `condition`, parent `cell_type` and a `state` or `subtype` annotation. Repeated specimens from a donor and arm share an ID. Each donor-arm is one observation. Every cell passing the fixed occupancy rule counts toward its donor's abundance. A library with at least `depth` UMIs across the molecular panel and normalization features supplies a complete readout. Shorter libraries supply the marginal readouts supported by their counts. Inspect the per-donor counts and the per-stratum `shallow_depth_groups` for observed histograms and extension status. A change of panel can widen the molecular bounds for the same captured population.
 

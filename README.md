@@ -21,7 +21,7 @@ Use Python 3.11 or later. Both example configurations read the included
 synthetic AnnData files.
 
 ```bash
-git clone https://github.com/EthanShenx/scDECODE.git
+git clone --branch codex/rigorous-population https://github.com/EthanShenx/scDECODE.git
 cd scDECODE
 python -m venv .venv
 source .venv/bin/activate
@@ -39,6 +39,14 @@ Together they give **0.00708 H²** from occupancy. Within-state expression contr
 **0.01088–0.03463 H²**. The range reflects uncertain expression in private states.
 Donor sampling intervals appear separately. These contributions can be reported
 even when their population ordering remains unresolved.
+
+Which way did the abundance change? In the synthetic example, epithelial cells
+account for **57.9%** of captured cells in control donors and **41.0%** in disease
+donors in Species A, a decrease of **17.0 percentage points**. In Species B,
+the fitted share increases by **1.5 points**. The 95% donor intervals span zero
+in both species, so the fitted directions remain uncertain. The CLI prints
+these comparisons for each shared cell type and saves them in
+`decomposition.cell_type_response`.
 
 The molecular component uses the expression means of scored genes, the remaining
 variation in each gene's count distribution, and the joint patterns requiring two

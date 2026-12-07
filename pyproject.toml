@@ -41,7 +41,7 @@ tutorial = ["ipykernel>=6.29", "jupyterlab>=4.2", "nbconvert>=7.16"]
 
 [project.urls]
 Repository = "https://github.com/EthanShenx/scDECODE"
-Documentation = "https://github.com/EthanShenx/scDECODE/tree/main/docs"
+Documentation = "https://github.com/EthanShenx/scDECODE/tree/codex/rigorous-population/docs"
 Issues = "https://github.com/EthanShenx/scDECODE/issues"
 
 [project.scripts]

@@ -228,6 +228,11 @@ def _print_population_decomposition(result):
             return format(bounds[0] if point is None else point, spec)
         return f"[{bounds[0]:{spec}}, {bounds[1]:{spec}}]"
 
+    def print_lines(lines):
+        widths = [max(map(len, column)) for column in zip(*lines)]
+        for line in lines:
+            print("  ".join(value.ljust(width) for value, width in zip(line, widths)).rstrip())
+
     def table(heading, rows):
         print(heading)
         confidence = decomposition["confidence"]
@@ -252,12 +257,30 @@ def _print_population_decomposition(result):
             if direct_bounds:
                 cells.append(display(row.get("direct_interval")))
             lines.append(cells)
-        widths = [max(map(len, column)) for column in zip(*lines)]
-        for line in lines:
-            print("  ".join(value.ljust(width) for value, width in zip(line, widths)).rstrip())
+        print_lines(lines)
 
     decomposition = result["decomposition"]
     table("Discrepancy decomposition at the declared common resolution", decomposition["rows"])
+    responses = decomposition.get("cell_type_response", [])
+    if responses:
+        print("\nDonor-standardized share of captured cells by condition")
+        header = ["Cell type", "Species", "Control (%)", "Disease (%)", "Change (pp)"]
+        confidence = decomposition["confidence"]
+        show_interval = confidence is not None and any(row["finite_sample_interval_pp"] is not None for row in responses)
+        if show_interval:
+            header.append(f"{confidence:.0%} donor interval (pp)")
+        lines = [header]
+        for row in responses:
+            change = round(row["change_pp"], 2)
+            cells = [row["cell_type"], row["species"], f"{row['control_percent']:.2f}",
+                     f"{row['disease_percent']:.2f}", f"{change:+.2f}" if change else "0.00"]
+            if show_interval:
+                cells.append(display(row["finite_sample_interval_pp"], percent=True))
+            lines.append(cells)
+        print_lines(lines)
+        print("Change is disease minus control in percentage points.")
+        if show_interval:
+            print("A donor interval extending below and above zero allows either direction.")
     for name, mapping in decomposition["by_mapping"].items():
         if mapping["shallow_model_status"] == "first_moment_relaxation":
             print(f"Mapping {name} uses a one-transcript constraint for shallow groups whose pair counts "

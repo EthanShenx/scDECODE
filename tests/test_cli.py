@@ -57,6 +57,12 @@ def test_validate_and_fit_from_external_working_directory(config, tmp_path, monk
     assert result["method"] == "labelled_population_hellinger"
     table = capsys.readouterr().out
     assert "Discrepancy decomposition at the declared common resolution" in table
+    assert "Donor-standardized share of captured cells by condition" in table
+    assert "Change (pp)" in table and "donor interval (pp)" not in table
+    changes = result["decomposition"]["cell_type_response"]
+    assert {row["species"] for row in changes} == {"human", "mouse"}
+    assert all(row["change_pp"] == pytest.approx(0.) for row in changes)
+    assert all(row["finite_sample_interval_pp"] is None for row in changes)
     assert "Fitted H²" in table and "Share of total (%)" in table
     assert all(row["label"] in table for row in result["decomposition"]["rows"])
     assert result["mapping_bounds"]["total"][0] >= 0
