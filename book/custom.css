@@ -77,12 +77,21 @@
 }
 .start-links a[href$="/quick-start"]:hover { background: var(--ink); }
 @media (max-width: 1023px) {
+  /* The theme puts a zero-width paragraph link just after each heading. */
+  .article :is(h2, h3, h4) {
+    padding-inline-end: 1.25em;
+    overflow-wrap: anywhere;
+  }
   /* Put the short introduction first while preserving chapter outlines. */
   .article:has(.start-links) .myst-fm-block + div { display: none; }
   .article .myst-fm-block { padding-top: var(--book-space); margin-bottom: .25rem; }
   .article .myst-fm-block + div { margin-block: 1.25rem; }
   .article .myst-fm-block-header { margin-bottom: .9rem; }
   .article .start-links p { gap: .25rem 1rem; }
+}
+@media (max-width: 420px) {
+  .myst-footer-links { flex-direction: column; gap: .75rem; }
+  .myst-footer-links > .myst-footer-link { margin-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .start-links a { transition: none; }
