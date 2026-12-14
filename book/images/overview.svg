@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 780 306" role="img" aria-labelledby="title desc">
+  <title id="title">From two species to five sources of discordance</title>
+  <desc id="desc">Each disease response is measured against its own controls. The two responses are compared on one reference, then separated into five sources.</desc>
+  <defs>
+    <g id="cell">
+      <path d="M-10 0Q-10-11 0-10Q10-10 10 0Q10 9 0 10Q-10 10-10 0" fill="currentColor" opacity=".29"/>
+      <circle cx="1.5" cy="-1" r="5" fill="currentColor"/>
+    </g>
+    <g id="cluster">
+      <use xlink:href="#cell" transform="translate(-17 -23) rotate(-20) scale(.96)"/>
+      <use xlink:href="#cell" transform="translate(5 -27) rotate(99) scale(.8)"/>
+      <use xlink:href="#cell" transform="translate(24 -16) scale(.9)"/>
+      <use xlink:href="#cell" transform="translate(-30 -5) rotate(160) scale(.77)"/>
+      <use xlink:href="#cell" transform="translate(-8 -3) scale(1.06)"/>
+      <use xlink:href="#cell" transform="translate(13 4) rotate(45) scale(.89)"/>
+      <use xlink:href="#cell" transform="translate(33 6) rotate(18) scale(.73)"/>
+      <use xlink:href="#cell" transform="translate(-23 15) scale(.91)"/>
+      <use xlink:href="#cell" transform="translate(-2 20) rotate(171)"/>
+      <use xlink:href="#cell" transform="translate(18 25) scale(.75)"/>
+    </g>
+  </defs>
+  <rect width="780" height="306" rx="18" fill="#f2f8f7"/>
+  <g fill="none" stroke-width="2.4" stroke-linecap="round">
+    <path d="M127 75 C198 75 197 148 249 148" stroke="#2a9081"/>
+    <path d="M127 221 C198 221 197 158 249 158" stroke="#da8658"/>
+    <g stroke="#95b4b5">
+      <path d="M330 153 C404 153 400 41 473 41"/>
+      <path d="M330 153 C402 153 407 97 473 97"/>
+      <path d="M330 153 H473"/>
+      <path d="M330 153 C402 153 407 209 473 209"/>
+      <path d="M330 153 C404 153 400 265 473 265"/>
+    </g>
+  </g>
+  <use xlink:href="#cluster" x="83" y="71" color="#158475"/>
+  <use xlink:href="#cluster" transform="translate(83 215) rotate(-25)" color="#cf7042"/>
+  <circle cx="288" cy="153" r="47" fill="#fff" stroke="#96bcb5" stroke-dasharray="3 4" stroke-width="2"/>
+  <g fill="none" stroke-width="11">
+    <path d="M288 124A29 29 0 0 0 288 182" stroke="#218b7e"/>
+    <path d="M288 124A29 29 0 0 1 288 182" stroke="#de8557"/>
+  </g>
+  <circle cx="288" cy="153" r="10" fill="#203f47"/>
+  <g font-family="Helvetica Neue, Helvetica, sans-serif" font-size="19" font-weight="500" fill="#183b42">
+    <g text-anchor="middle" font-weight="600">
+      <text x="83" y="133" fill="#0b695f">Species A</text>
+      <text x="83" y="278" fill="#a84c24">Species B</text>
+      <text x="288" y="228">Shared control</text>
+      <text x="288" y="251">reference</text>
+    </g>
+    <text x="528" y="48">Cell-type composition</text>
+    <text x="528" y="104">State occupancy</text>
+    <text x="528" y="160">Mean expression</text>
+    <text x="528" y="216">Marginal variability</text>
+    <text x="528" y="272">Within-state dependence</text>
+  </g>
+  <g transform="translate(489 41)">
+    <circle r="17" fill="#208776"/>
+    <path d="M0 0V-17A17 17 0 0 1 16 6Z" fill="#99d4c3" stroke="#f2f8f7" stroke-width="2"/>
+  </g>
+  <g fill="#ca7040">
+    <circle cx="481" cy="89" r="7"/><circle cx="498" cy="89" r="7" opacity=".36"/>
+    <circle cx="481" cy="106" r="7"/><circle cx="498" cy="106" r="7"/>
+  </g>
+  <g fill="#5874a8">
+    <rect x="473" y="150" width="8" height="18" rx="1.5"/>
+    <rect x="485" y="137" width="8" height="31" rx="1.5"/>
+    <rect x="497" y="145" width="8" height="23" rx="1.5"/>
+  </g>
+  <path d="M469 222Q478 222 483 204Q489 184 495 204Q500 222 509 222" stroke="#a0547a" stroke-width="3" fill="#eed8e3"/>
+  <g fill="#638b36">
+    <path d="M475 274L489 251L503 274Z" stroke="#638b36" stroke-width="2.5" fill="none"/>
+    <circle cx="475" cy="274" r="6"/><circle cx="489" cy="251" r="6"/><circle cx="503" cy="274" r="6"/>
+  </g>
+</svg>

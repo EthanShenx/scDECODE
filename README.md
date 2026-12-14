@@ -9,7 +9,7 @@ The Python package accepts count-like AnnData matrices and an explicit one-to-on
 ortholog registry. The biological unit is the donor or animal, plus any
 independently processed pool whose constituent animals cannot be resolved.
 
-[View the scSAID psoriasis case study](#scsaid-psoriasis-case-study)
+[Tutorial website](https://ethanshenx.github.io/scDECODE/) · [Quick start](https://ethanshenx.github.io/scDECODE/quick-start/) · [View the scSAID psoriasis case study](#scsaid-psoriasis-case-study)
 
 ## Run the analysis step by step
 

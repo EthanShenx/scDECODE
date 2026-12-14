@@ -1,0 +1,52 @@
+version: 1
+project:
+  title: scDECODE
+  description: Learn how to compare single-cell disease responses across two species with scDECODE.
+  github: EthanShenx/scDECODE
+  settings:
+    output_matplotlib_strings: remove
+  downloads:
+    - file: scdecode-demo.zip
+      title: Notebook and example data
+  toc:
+    - file: index.md
+      title: Overview
+    - title: Getting started
+      children:
+        - file: installation.md
+        - file: quick-start.md
+    - title: Tutorial
+      children:
+        - file: python.ipynb
+          title: Python notebook
+        - file: command-line.md
+    - title: Use cases
+      children:
+        - file: use-cases/inputs.md
+        - file: use-cases/decomposition.md
+        - file: use-cases/psoriasis.md
+        - title: API
+          children:
+            - file: api/analysis.md
+            - file: api/plotting.md
+            - file: api/export.md
+    - title: Benchmark
+      children:
+        - file: benchmark/calibration.md
+        - file: benchmark/validation.md
+        - file: benchmark/panels.md
+    - title: Project
+      children:
+        - file: methods.md
+        - file: project.md
+        - title: GitHub
+          url: https://github.com/EthanShenx/scDECODE
+site:
+  template: book-theme
+  options:
+    logo: images/mark.svg
+    logo_text: scDECODE
+    logo_alt: scDECODE
+    favicon: images/mark.svg
+    folders: true
+    style: custom.css

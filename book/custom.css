@@ -1,0 +1,89 @@
+/* Use book-theme's colour tokens so links and controls follow the theme switcher. */
+:root {
+  --accent: #086c63;
+  --ink: #153139;
+  --wash: #e4f3f0;
+  --code-bg: #f7f9fa;
+  --edge: #d9e5e4;
+  --book-radius: .5rem;
+  --book-space: 1rem;
+  --book-shadow: 0 1px 2px #193e4410;
+}
+:root.dark {
+  --accent: #78dacc;
+  --ink: #e7f3f4;
+  --wash: #163f41;
+  --code-bg: #19242d;
+  --edge: #334854;
+}
+:root, :root.dark {
+  --myst-color-link: var(--accent);
+  --myst-color-link-hover: var(--ink);
+  --myst-color-active: var(--accent);
+  --myst-color-active-bg: var(--wash);
+  --myst-color-focus-outline: var(--accent);
+  --myst-color-code: var(--accent);
+}
+.myst-home-link {
+  font-weight: 750;
+  color: var(--ink);
+}
+.myst-home-link-logo { margin-right: .4rem; }
+.myst-toc .myst-toc-item.active {
+  background-color: var(--wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+.article :is(h1,h2,h3) {
+  color: var(--ink);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.article h1 {
+  font-size: clamp(1.95rem, 3.3vw, 2.6rem);
+  line-height: 1.13;
+}
+.article h2 { margin-block: 1.6em .65em; }
+.article .myst-code {
+  background: var(--code-bg);
+  border: 1px solid var(--edge);
+  border-radius: var(--book-radius);
+  box-shadow: var(--book-shadow);
+}
+.article :is(p,li,td) code { overflow-wrap: anywhere; }
+.article table { font-variant-numeric: tabular-nums; }
+.article a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.article a.link, .article a.hover-link {
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
+}
+.article .start-links p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem var(--book-space);
+  margin: .25rem 0 1.5rem;
+  font-size: .94rem;
+}
+.start-links a { display: inline-flex; align-items: center; min-height: 2.6rem; }
+.start-links a[href$="/quick-start"] {
+  padding-inline: 1.15rem;
+  background: var(--accent);
+  color: var(--myst-color-bg);
+  text-decoration: none;
+  border-radius: var(--book-radius);
+  font-weight: 650;
+  transition: background-color 140ms ease;
+}
+.start-links a[href$="/quick-start"]:hover { background: var(--ink); }
+@media (max-width: 1023px) {
+  /* Put the short introduction first while preserving chapter outlines. */
+  .article:has(.start-links) .myst-fm-block + div { display: none; }
+  .article .myst-fm-block { padding-top: var(--book-space); margin-bottom: .25rem; }
+  .article .myst-fm-block + div { margin-block: 1.25rem; }
+  .article .myst-fm-block-header { margin-bottom: .9rem; }
+  .article .start-links p { gap: .25rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-links a { transition: none; }
+}

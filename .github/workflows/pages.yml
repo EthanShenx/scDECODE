@@ -1,0 +1,64 @@
+name: Publish scDECODE tutorials
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pages.yml"
+      - "book/**"
+      - "docs/gallery/**"
+      - "docs/methods.md"
+      - "examples/demo/**"
+      - "tutorials/getting-started.ipynb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: actions/configure-pages@v6
+        id: pages
+      - name: Build Jupyter Book
+        working-directory: book
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_path }}
+        run: |
+          python -m pip install -r requirements.txt
+          python prepare.py
+          jupyter-book build --html --strict --ci
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: book/_build/html
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
